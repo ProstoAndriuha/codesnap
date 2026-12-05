@@ -147,6 +147,13 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
   const webmailOn = await isLocalWebmailEnabled();
   let selected = accountSelection ?? accountSelections[origin] ?? 'all';
   if ((selected.startsWith('local:tab:') || selected.startsWith('local:pin:')) && !webmailOn) selected = 'all';
+  let preloadedLocalAccounts = null;
+  if (selected.startsWith('local:')) {
+    preloadedLocalAccounts = await listLocalMailAccounts();
+    if (selected.startsWith('local:tab:') && !preloadedLocalAccounts.some(item => `local:${item.id}` === selected)) {
+      selected = 'all';
+    }
+  }
   const searchKeyBase = `${siteId}|${learnedSenders.join(',')}|${selected}`;
   const searchKey = `${searchKeyBase}|${automatic ? 'auto' : 'manual'}`;
   let previous = sessions.get(key);
@@ -171,7 +178,7 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
     }
     let localAccounts = [];
     if (selected === 'all' || selected.startsWith('local:')) {
-      localAccounts = await listLocalMailAccounts();
+      localAccounts = preloadedLocalAccounts ?? await listLocalMailAccounts();
       if (selected.startsWith('local:')) {
         localAccounts = localAccounts.filter(item => `local:${item.id}` === selected);
       }
@@ -841,6 +848,15 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       if (classified.status !== 'found') {
         await notifyInlineToast(sender.tab.id, sender.frameId ?? 0, classified.message || 'QR-код 2FA в выделении не найден.');
         return classified;
+      }
+      const pro = await getProStatus();
+      if (!pro.isPro) {
+        const vaultStatus = await getTotpVaultStatus();
+        if ((vaultStatus.count ?? 0) + classified.entries.length > FREE_TOTP_LIMIT) {
+          const msg = `В бесплатной версии доступно до ${FREE_TOTP_LIMIT} ключей 2FA. Активируйте ключ CodeSnap Pro (CS1-…)!`;
+          await notifyInlineToast(sender.tab.id, sender.frameId ?? 0, msg);
+          return { status: 'pro_required', message: msg };
+        }
       }
       const added = [];
       for (const item of classified.entries) {

@@ -1,0 +1,31 @@
+name: Bug Report
+description: Report a bug in email code extraction, webmail tab reading, or 2FA
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & CodeSnap version
+      placeholder: "e.g. Chrome 137, CodeSnap 1.4.1 (Free / Pro)"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open webmail tab (...)
+        2. Visit website (...)
+        3. Click CodeSnap chip / popup
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted email / DOM snippet (optional)
+      description: Remove any real passwords, tokens, or personal email addresses.

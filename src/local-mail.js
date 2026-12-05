@@ -15,7 +15,31 @@ export const LOCAL_MAIL_PROVIDERS = Object.freeze({
   gmail: { name: 'Gmail (вкладка)', webmailUrl: 'https://mail.google.com/', hosts: ['mail.google.com'] }
 });
 
+const REGISTERED_TABS_KEY = 'registeredWebmailTabs';
 const registeredTabs = new Map();
+let registeredTabsHydrated = false;
+
+async function hydrateRegisteredTabs() {
+  if (registeredTabsHydrated) return;
+  registeredTabsHydrated = true;
+  try {
+    const stored = await chrome.storage?.session?.get?.(REGISTERED_TABS_KEY);
+    const saved = stored?.[REGISTERED_TABS_KEY];
+    if (!saved || typeof saved !== 'object') return;
+    for (const [key, entry] of Object.entries(saved)) {
+      if (!entry || !Number.isInteger(entry.tabId) || !LOCAL_MAIL_PROVIDERS[entry.provider]) continue;
+      if (!registeredTabs.has(key)) registeredTabs.set(key, entry);
+    }
+  } catch { /* Session storage unavailable in unit tests or restricted contexts. */ }
+}
+
+async function persistRegisteredTabs() {
+  try {
+    await chrome.storage?.session?.set?.({
+      [REGISTERED_TABS_KEY]: Object.fromEntries(registeredTabs)
+    });
+  } catch { /* Best-effort persistence across MV3 worker restarts. */ }
+}
 
 export function detectWebmailProviderFromUrl(urlString) {
   let parsed;
@@ -36,12 +60,18 @@ export function detectWebmailProviderFromUrl(urlString) {
 export function registerWebmailTab({ tabId, frameId = 0, provider, accountEmail = null }) {
   if (!Number.isInteger(tabId) || !LOCAL_MAIL_PROVIDERS[provider]) return;
   registeredTabs.set(`${tabId}:${frameId}`, { tabId, frameId, provider, accountEmail: accountEmail || null, updatedAt: Date.now() });
+  void persistRegisteredTabs();
 }
 
 export function unregisterWebmailTab(tabId) {
+  let removed = false;
   for (const [key, item] of registeredTabs) {
-    if (item.tabId === tabId) registeredTabs.delete(key);
+    if (item.tabId === tabId) {
+      registeredTabs.delete(key);
+      removed = true;
+    }
   }
+  if (removed) void persistRegisteredTabs();
 }
 
 export async function isLocalWebmailEnabled() {
@@ -50,15 +80,23 @@ export async function isLocalWebmailEnabled() {
 }
 
 async function discoverOpenWebmailTabs() {
+  await hydrateRegisteredTabs();
   if (typeof chrome.tabs?.query !== 'function') return [];
   let tabs = [];
   try { tabs = await chrome.tabs.query({}); } catch { return []; }
   const found = new Map();
   const tabsById = new Map(tabs.map(tab => [tab.id, tab]));
+  let pruned = false;
   for (const [key, entry] of registeredTabs) {
     const tab = tabsById.get(entry.tabId);
-    if (tab && (!tab.url || detectWebmailProviderFromUrl(tab.url) === entry.provider)) found.set(key, { ...entry });
+    if (tab && (!tab.url || detectWebmailProviderFromUrl(tab.url) === entry.provider)) {
+      found.set(key, { ...entry });
+    } else {
+      registeredTabs.delete(key);
+      pruned = true;
+    }
   }
+  if (pruned) void persistRegisteredTabs();
   for (const tab of tabs) {
     if (!Number.isInteger(tab?.id) || !tab.url) continue;
     const provider = detectWebmailProviderFromUrl(tab.url);
@@ -266,8 +304,23 @@ export async function scanLocalMail({ selected = 'all', excludeTabId = null, max
 
     const settled = await Promise.allSettled(filtered.map(async target => {
       if (typeof chrome.tabs?.sendMessage !== 'function') return null;
-      const response = await sendWithTimeout(target.tabId, target.frameId ?? 0, { type: 'SCAN_WEBMAIL' });
-      if (!response?.ok || response.provider !== target.provider) return null;
+      let response;
+      try {
+        response = await sendWithTimeout(target.tabId, target.frameId ?? 0, { type: 'SCAN_WEBMAIL' });
+      } catch (error) {
+        if (error?.message !== 'WEBMAIL_TIMEOUT') {
+          registeredTabs.delete(`${target.tabId}:${target.frameId ?? 0}`);
+          void persistRegisteredTabs();
+        }
+        throw error;
+      }
+      if (!response?.ok || response.provider !== target.provider) {
+        if (response?.provider && response.provider !== target.provider) {
+          registeredTabs.delete(`${target.tabId}:${target.frameId ?? 0}`);
+          void persistRegisteredTabs();
+        }
+        return null;
+      }
       if (response.accountEmail) {
         registerWebmailTab({ tabId: target.tabId, frameId: target.frameId ?? 0, provider: target.provider, accountEmail: response.accountEmail });
       }

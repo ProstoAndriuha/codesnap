@@ -21,6 +21,7 @@ let authController = null;
 let activeMode = 'mail';
 let showWithdrawalDetails = false;
 let proStatus = { isPro: false, status: 'free', freeTotpLimit: 5 };
+let providerManuallyChanged = false;
 
 function formatMMSS(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -71,6 +72,9 @@ function renderMuteControl() {
 
 function renderProState() {
   const active = Boolean(proStatus?.isPro);
+  if (!active && !providerManuallyChanged && $('provider')?.value === 'gmail') {
+    $('provider').value = 'gmail_web';
+  }
   if ($('proHeroBadge')) $('proHeroBadge').hidden = !active;
   if ($('proStatePill')) $('proStatePill').textContent = active ? '✦ АКТИВЕН' : 'FREE';
   if ($('proActivateForm')) $('proActivateForm').hidden = active;
@@ -916,7 +920,10 @@ $('connect').addEventListener('click', async () => {
   }
 });
 
-$('provider').addEventListener('change', configureProvider);
+$('provider').addEventListener('change', () => {
+  providerManuallyChanged = true;
+  configureProvider();
+});
 
 $('localApiForm').addEventListener('submit', async event => {
   event.preventDefault();

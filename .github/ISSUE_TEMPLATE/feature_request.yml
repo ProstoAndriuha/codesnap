@@ -1,0 +1,15 @@
+name: Feature or Preset Request
+description: Suggest a new webmail provider, site ecosystem preset, translation, or improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to add or improve?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Domains / selectors / examples
+      description: Share website domains, sender email domains, or sample subject lines (redacted).

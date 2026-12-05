@@ -158,6 +158,47 @@ test('background TOTP_ACTION enforces Free 5-key limit and unlocks >5 + LICENSE_
     });
     assert.equal(bulkBlocked.status, 'pro_required');
 
+    // FINISH_QR_SNIPER also enforces FREE_TOTP_LIMIT when not Pro
+    const priorSniperGlobals = {
+      OffscreenCanvas: globalThis.OffscreenCanvas,
+      createImageBitmap: globalThis.createImageBitmap,
+      BarcodeDetector: globalThis.BarcodeDetector,
+      fetch: globalThis.fetch
+    };
+    const priorTabs = globalThis.chrome.tabs;
+    globalThis.fetch = async () => ({ blob: async () => new Blob(['x']) });
+    globalThis.createImageBitmap = async () => ({ width: 20, height: 20, close() {} });
+    globalThis.OffscreenCanvas = class {
+      getContext() {
+        return {
+          drawImage() {},
+          getImageData: () => ({ data: new Uint8ClampedArray(20 * 20 * 4) })
+        };
+      }
+    };
+    globalThis.BarcodeDetector = class {
+      async detect() { return [{ rawValue: `otpauth://totp/SniperSite?secret=${SAMPLE_SECRETS[5]}` }]; }
+    };
+    globalThis.chrome.tabs = {
+      ...priorTabs,
+      query: async () => [{ id: 77, url: 'https://example.com/2fa' }],
+      captureVisibleTab: async () => 'data:image/png;base64,AAAA',
+      sendMessage: async () => ({ status: 'ok' })
+    };
+    try {
+      const sniperBlocked = await new Promise(resolve =>
+        listener(
+          { type: 'FINISH_QR_SNIPER', origin: 'https://example.com', rect: { x: 0, y: 0, width: 20, height: 20 } },
+          { tab: { id: 77, windowId: 1 }, frameId: 0, url: 'https://example.com/2fa' },
+          resolve
+        )
+      );
+      assert.equal(sniperBlocked.status, 'pro_required');
+    } finally {
+      Object.assign(globalThis, priorSniperGlobals);
+      globalThis.chrome.tabs = priorTabs;
+    }
+
     // If owner key file exists locally, test full end-to-end real key activation -> 6th+ key unlocked
     const ownerKeysUrl = new URL('../../CodeSnap-Owner-Keys-DO-NOT-SHARE.json', import.meta.url);
     if (existsSync(ownerKeysUrl)) {
@@ -234,6 +275,10 @@ test('popup gates Direct Gmail OAuth and Withdraw Check behind Pro while allowin
   window.eval(code);
   await new Promise(r => setTimeout(r, 40));
   const $ = id => window.document.getElementById(id);
+
+  // 0) Free mode defaults provider selector to Gmail Web (Free) so user isn't met with a lock screen
+  assert.equal($('provider').value, 'gmail_web');
+  assert.match($('connect').textContent, /Gmail/i);
 
   // 1) In Free mode, Direct Gmail OAuth is blocked without calling connectPrimary()
   $('provider').value = 'gmail';

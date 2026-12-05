@@ -178,3 +178,45 @@ test('Fastmail JMAP local connector works without backend servers', async () => 
     Object.assign(globalThis, prior);
   }
 });
+
+test('CodeSnapWebmail activates on iCloud Mail after SPA navigation from icloud.com/ to icloud.com/mail/', async () => {
+  const dom = new JSDOM('<html><body><main role="main"></main></body></html>', { url: 'https://www.icloud.com/', runScripts: 'outside-only' });
+  const listeners = [];
+  const runtimeMessages = [];
+  dom.window.chrome = {
+    runtime: {
+      id: 'ongiekgidmkffdhgmjmlnjjgoggojoak',
+      onMessage: { addListener(fn) { listeners.push(fn); } },
+      sendMessage: async msg => {
+        runtimeMessages.push(msg);
+        if (msg.type === 'GET_WEBMAIL_ENABLED') return { enabled: true };
+        return { status: 'ok' };
+      }
+    }
+  };
+  try {
+    dom.window.eval(webmailSource);
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(runtimeMessages.some(m => m.type === 'GET_WEBMAIL_ENABLED'), false);
+
+    // Simulate SPA route transition to /mail/ and message DOM render
+    dom.window.history.pushState({}, '', '/mail/');
+    dom.window.document.querySelector('main').innerHTML = `
+      <article>
+        <h1>Apple Verification</h1>
+        <time>just now</time>
+        <div>Your verification code is 774102</div>
+      </article>
+    `;
+    await new Promise(r => setTimeout(r, 40));
+    assert.ok(runtimeMessages.some(m => m.type === 'GET_WEBMAIL_ENABLED'));
+
+    let scanReply;
+    for (const fn of listeners) fn({ type: 'SCAN_WEBMAIL' }, {}, res => { scanReply = res; });
+    assert.equal(scanReply?.ok, true);
+    assert.equal(scanReply?.provider, 'icloud');
+    assert.match(scanReply?.messages?.[0]?.body ?? '', /774102/);
+  } finally {
+    dom.window.close();
+  }
+});

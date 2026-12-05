@@ -141,3 +141,82 @@ test('popup exposes 12 local mail providers and handles local connect/remove saf
   assert.equal($('fastmailToken').value, '');
   dom.window.close();
 });
+
+test('webmail tab registry persists across MV3 worker restarts even when chrome.tabs.query hides tab.url, and stale local:tab falls back to open tabs', async () => {
+  const prior = { chrome: globalThis.chrome, setInterval: globalThis.setInterval };
+  const sessionStore = { extraAccounts: [] };
+  let listener;
+  globalThis.setInterval = () => 1;
+  globalThis.chrome = {
+    runtime: { id: 'ongiekgidmkffdhgmjmlnjjgoggojoak', onMessage: { addListener(fn) { listener = fn; } } },
+    storage: {
+      local: {
+        get: async () => ({
+          accountSelections: { 'https://example.com': 'local:tab:999' },
+          senders: {},
+          localWebmailEnabled: true,
+          enabledMailProviders: [],
+          localApiAccounts: []
+        }),
+        set: async () => {}
+      },
+      session: {
+        get: async key => typeof key === 'string' ? { [key]: sessionStore[key] } : { ...sessionStore },
+        set: async obj => Object.assign(sessionStore, obj)
+      }
+    },
+    identity: { getAuthToken: async () => { throw new Error('no google'); } },
+    tabs: {
+      query: async () => [
+        { id: 1, url: 'https://example.com/login' },
+        { id: 42 } // Chrome without "tabs" permission omits tab.url
+      ],
+      get: async id => ({ id, url: id === 1 ? 'https://example.com/login' : undefined }),
+      sendMessage: async (tabId, request) => {
+        if (request.type === 'FIELD_STATUS') return { origin: 'https://example.com', fieldId: 'field' };
+        if (request.type === 'SCAN_WEBMAIL' && tabId === 42) {
+          return {
+            ok: true,
+            provider: 'yandex',
+            accountEmail: 'free-user@yandex.ru',
+            messages: [{ id: 'ym-9', from: 'codes@example.com', subject: 'Example code', body: 'Your code is 519283', timestamp: Date.now() }],
+            unreadHints: []
+          };
+        }
+        return { status: 'inserted' };
+      },
+      onRemoved: { addListener() {} },
+      onUpdated: { addListener() {} }
+    }
+  };
+  try {
+    // Worker instance #1 registers tab 42 via WEBMAIL_READY
+    await importBackground(`../src/background.js?worker1=${Math.random()}`);
+    const send1 = (request, sender) => new Promise(resolve => listener(request, sender, resolve));
+    await send1(
+      { type: 'WEBMAIL_READY', provider: 'yandex', accountEmail: 'free-user@yandex.ru', messages: [], unreadHints: [] },
+      { tab: { id: 42 }, frameId: 0, url: 'https://mail.yandex.ru/?uid=1#inbox' }
+    );
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.ok(sessionStore.registeredWebmailTabs?.['42:0'], 'tab 42 must be persisted in session storage');
+
+    // Worker instance #2 starts with fresh in-memory state (simulating MV3 service worker restart)
+    // and recovers tab 42 from session storage even though tabs.query omits tab.url,
+    // while stale saved selection local:tab:999 falls back to open tab 42.
+    await importBackground(`../src/background.js?worker2=${Math.random()}`);
+    const send2 = (request, sender) => new Promise(resolve => listener(request, sender, resolve));
+    const res = await send2({
+      type: 'SEARCH_POPUP',
+      tabId: 1,
+      origin: 'https://example.com',
+      siteId: 'generic',
+      fieldId: 'field',
+      channel: 'email'
+    }, {});
+    assert.equal(res.status, 'found');
+    assert.equal(res.code, '519283');
+    assert.equal(res.accountEmail, 'free-user@yandex.ru');
+  } finally {
+    Object.assign(globalThis, prior);
+  }
+});

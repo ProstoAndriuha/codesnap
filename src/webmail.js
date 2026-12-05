@@ -338,18 +338,27 @@ globalThis.CodeSnapWebmail = (() => {
     return { provider, accountEmail, messages, unreadHints };
   }
 
+  function isPotentialWebmailHost(hostname) {
+    const host = String(hostname ?? '').toLowerCase();
+    if (/^p\d+-mailweb\.icloud\.com$/.test(host)) return true;
+    return Object.values(PROVIDERS).some(info => info.hosts.some(h => host === h || host.endsWith(`.${h}`)));
+  }
+
   if (typeof location !== 'undefined' && typeof document !== 'undefined') {
-    const provider = detectProvider(location.hostname, location.pathname);
-    if (provider) {
+    if (isPotentialWebmailHost(location.hostname)) {
       let enabled = false;
+      let enabledCheckInFlight = false;
       let settingRevision = 0;
       const seenTimestamps = new Map();
       const pushedSignatures = new Set();
+      const currentProvider = () => (typeof location !== 'undefined' ? detectProvider(location.hostname, location.pathname) : null);
       const rememberPush = sig => {
         if (pushedSignatures.size > 300) pushedSignatures.clear();
         pushedSignatures.add(sig);
       };
       const recordSnapshots = (pushNew = false) => {
+        const provider = currentProvider();
+        if (!provider) return { provider: null, accountEmail: null, messages: [], unreadHints: [] };
         const now = Date.now();
         if (seenTimestamps.size > 200) seenTimestamps.clear();
         const scan = scanDocument(document, location.hostname, now, seenTimestamps);
@@ -383,7 +392,8 @@ globalThis.CodeSnapWebmail = (() => {
       };
       let timer = null;
       const notifyReady = () => {
-        if (!enabled) return;
+        const provider = currentProvider();
+        if (!enabled || !provider) return;
         const scan = recordSnapshots(false);
         globalThis.chrome?.runtime?.sendMessage?.({
           type: 'WEBMAIL_READY',
@@ -393,15 +403,44 @@ globalThis.CodeSnapWebmail = (() => {
           unreadHints: scan.unreadHints ?? []
         })?.catch?.(() => {});
       };
+      const runtime = globalThis.chrome?.runtime;
+      const ensureEnabled = () => {
+        const provider = currentProvider();
+        if (!provider || enabled || settingRevision || enabledCheckInFlight) return;
+        enabledCheckInFlight = true;
+        runtime?.sendMessage?.({ type: 'GET_WEBMAIL_ENABLED' })?.then(result => {
+          enabledCheckInFlight = false;
+          if (settingRevision || !result?.enabled) return;
+          enabled = true;
+          notifyReady();
+        }).catch(() => { enabledCheckInFlight = false; });
+      };
       if (typeof MutationObserver === 'function') {
         const obs = new MutationObserver(() => {
           clearTimeout(timer);
-          if (enabled) timer = setTimeout(() => { if (enabled) recordSnapshots(true); }, 140);
+          if (typeof location === 'undefined' || typeof document === 'undefined') {
+            obs.disconnect();
+            return;
+          }
+          if (enabled) {
+            timer = setTimeout(() => {
+              if (enabled && typeof location !== 'undefined' && typeof document !== 'undefined') recordSnapshots(true);
+            }, 140);
+          } else if (currentProvider()) {
+            ensureEnabled();
+          }
         });
         obs.observe(document.documentElement, { childList: true, characterData: true, subtree: true });
       }
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) notifyReady(); });
-      const runtime = globalThis.chrome?.runtime;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        if (enabled) notifyReady();
+        else ensureEnabled();
+      });
+      globalThis.addEventListener?.('popstate', () => {
+        if (enabled) notifyReady();
+        else ensureEnabled();
+      });
       runtime?.onMessage?.addListener((request, sender, respond) => {
         const change = request?.type === 'CONTENT_SETTINGS_CHANGED' && request.area === 'local' && request.changes?.localWebmailEnabled;
         if (change && sender?.id === runtime.id) {
@@ -411,15 +450,12 @@ globalThis.CodeSnapWebmail = (() => {
           else { seenTimestamps.clear(); pushedSignatures.clear(); }
         }
         if (request?.type === 'SCAN_WEBMAIL') {
-          respond(enabled ? { ok: true, ...scanDocument(document, location.hostname, Date.now(), seenTimestamps) } : { ok: false });
+          const provider = currentProvider();
+          respond(enabled && provider ? { ok: true, ...scanDocument(document, location.hostname, Date.now(), seenTimestamps) } : { ok: false });
           return false;
         }
       });
-      runtime?.sendMessage?.({ type: 'GET_WEBMAIL_ENABLED' })?.then(result => {
-        if (settingRevision || !result?.enabled) return;
-        enabled = true;
-        notifyReady();
-      }).catch(() => {});
+      ensureEnabled();
     }
   }
 

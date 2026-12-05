@@ -1,5 +1,9 @@
 # CodeSnap — email verification codes, activation links & local 2FA
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Good First Issues](https://img.shields.io/github/issues/ProstoAndriuha/codesnap/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
 Chrome Manifest V3 extension: find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally in your browser**. Never submits website forms or opens links without your click.
 
 Version 1.4.1. Requires Chrome 137 or newer. Zero backend servers, zero Python, zero helper ZIPs, zero stored mail passwords.
@@ -27,3 +31,16 @@ Extract `CodeSnap-Chrome.zip` into a stable folder and load unpacked in `chrome:
 ## Development
 
 Node.js 20+: `npm ci`, `npm run lint`, `npm test`, `npm run build`, `npm run browser-smoke`, `npm run build:firefox`. `npm run release:chrome` builds `dist/`, updates `CodeSnap-Chrome`, and writes `CodeSnap-Chrome.zip`.
+
+## Contributing
+
+Contributions are welcome — especially **UI translations (`_locales/`)**, **site ecosystem presets (`src/core.js`)**, **webmail tab selectors (`src/webmail.js`)**, and **OTP/HTML test fixtures (`test/`)**!
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for the 5-step setup and track guide.
+- Browse open [`good first issue`](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue) tasks.
+
+## Contributors
+
+<a href="https://github.com/ProstoAndriuha/codesnap/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=ProstoAndriuha/codesnap" alt="Contributors" />
+</a>
