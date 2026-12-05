@@ -166,6 +166,10 @@ select:focus-visible,button:focus-visible,.switch input:focus-visible+.slider{ou
 .auth-qr-btn:hover,.auth-qr-btn.active{background:#edf1ff;border-color:#8da2f6}
 .auth-qr-box{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;padding:10px;border-top:1px dashed #dbe3f4;background:#fafcff;border-radius:10px}
 .auth-qr-svg{width:172px;height:172px;border:1px solid #e3e8f4;border-radius:8px;background:#fff}
+.auth-secret-row{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 8px;border:1px solid #e3e8f4;border-radius:8px;background:#fff}
+.auth-secret-code{font:650 11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#17243a;letter-spacing:.4px;word-break:break-all;text-align:center;user-select:all}
+.auth-secret-actions{display:flex;align-items:center;justify-content:center;gap:10px}
+.auth-form.drag-over{outline:2px dashed #5369e8;outline-offset:4px;border-radius:10px}
 .auth-qr-hint{margin:0;text-align:center;color:#62708a;font-size:10.5px;line-height:1.35}
 .auth-clock-manual{display:flex;align-items:center;gap:6px}
 .auth-clock-manual input{flex:1;min-width:0}

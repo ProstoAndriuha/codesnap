@@ -61,6 +61,11 @@ function triggerDownload(filename, content, mime = 'text/plain;charset=utf-8') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function formatSecretGroups(secret) {
+  const clean = String(secret ?? '').replace(/\s+/g, '').toUpperCase();
+  return clean.replace(/(.{4})/g, '$1 ').trim();
+}
+
 export async function mountAuthenticatorView(container, options = {}) {
   let activeTab = options.tab ?? null;
   let activeOrigin = options.origin ?? '';
@@ -77,6 +82,8 @@ export async function mountAuthenticatorView(container, options = {}) {
   let clockState = { offsetSeconds: 0, detectedSkewSeconds: null, detectedSkewAt: null, uncompensatedSkewSeconds: 0 };
   let activeQrId = null;
   let activeQrUri = '';
+  let activeQrSecret = '';
+  let activeQrSecretVisible = false;
   let qrAutoHideTimer = null;
   let qrSvgFactory = null;
   let lastCounterKey = '';
@@ -270,6 +277,26 @@ export async function mountAuthenticatorView(container, options = {}) {
       desc.className = 'subtle';
       desc.textContent = 'Поддерживаются бэкапы Authenticator (.txt otpauth:// и .json), 2FAS (.2fas), Aegis, Bitwarden, CSV, otpauth-migration:// и QR-картинки.';
 
+      const isPopupContext = typeof location !== 'undefined' && /\/popup\.html$/i.test(location.pathname || '');
+      const importFileObject = async file => {
+        if (!file) return;
+        let rawText;
+        if (file.type?.startsWith('image/') || /\.(?:png|jpe?g|webp|svg)$/i.test(file.name)) {
+          setStatus('🔍 Декодируем QR-код из изображения…', 'info');
+          const dataUrl = await readFileAsDataUrl(file);
+          const { decodeQrDataUrl } = await import('./qr-scanner.js');
+          const decoded = await decodeQrDataUrl(dataUrl, { paddedSingleElement: true });
+          if (!decoded.length) throw new Error('На изображении не распознан QR-код.');
+          rawText = decoded.join('\n');
+        } else {
+          rawText = await file.text();
+        }
+        const res = await sendTotpAction({ command: 'import', text: rawText });
+        drawerMode = null;
+        setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, всего: ${res.total})`, 'ok');
+        await refreshList();
+      };
+
       const fileLabel = document.createElement('label');
       fileLabel.className = 'secondary auth-file-btn';
       fileLabel.textContent = '📂 Выбрать файл (.txt, .json, .2fas, QR PNG/SVG)';
@@ -279,29 +306,48 @@ export async function mountAuthenticatorView(container, options = {}) {
       fileInput.hidden = true;
       fileLabel.append(fileInput);
 
-      fileInput.addEventListener('change', async () => {
-        const file = fileInput.files?.[0];
+      if (isPopupContext) {
+        fileLabel.addEventListener('click', async e => {
+          e.preventDefault();
+          const qs = new URLSearchParams({ drawer: 'import' });
+          if (activeTab?.id) qs.set('tabId', String(activeTab.id));
+          if (activeOrigin) qs.set('origin', activeOrigin);
+          const url = chrome.runtime.getURL(`src/authenticator.html?${qs}`);
+          if (chrome.windows?.create) {
+            await chrome.windows.create({ url, type: 'popup', width: 420, height: 640 }).catch(() => null);
+            window.close?.();
+          } else {
+            await chrome.tabs?.create?.({ url }).catch(() => null);
+          }
+        });
+      } else {
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          try {
+            await importFileObject(file);
+          } catch (err) {
+            setStatus(err.message, 'err');
+          } finally {
+            fileInput.value = '';
+          }
+        });
+      }
+
+      box.addEventListener('dragover', e => {
+        e.preventDefault();
+        box.classList.add('drag-over');
+      });
+      box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+      box.addEventListener('drop', async e => {
+        e.preventDefault();
+        box.classList.remove('drag-over');
+        const file = e.dataTransfer?.files?.[0];
         if (!file) return;
         try {
-          let rawText;
-          if (file.type.startsWith('image/') || /\.(?:png|jpe?g|webp|svg)$/i.test(file.name)) {
-            setStatus('🔍 Декодируем QR-код из изображения…', 'info');
-            const dataUrl = await readFileAsDataUrl(file);
-            const { decodeQrDataUrl } = await import('./qr-scanner.js');
-            const decoded = await decodeQrDataUrl(dataUrl, { paddedSingleElement: true });
-            if (!decoded.length) throw new Error('На изображении не распознан QR-код.');
-            rawText = decoded.join('\n');
-          } else {
-            rawText = await file.text();
-          }
-          const res = await sendTotpAction({ command: 'import', text: rawText });
-          drawerMode = null;
-          setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, всего: ${res.total})`, 'ok');
-          await refreshList();
+          await importFileObject(file);
         } catch (err) {
           setStatus(err.message, 'err');
-        } finally {
-          fileInput.value = '';
         }
       });
 
@@ -627,6 +673,8 @@ export async function mountAuthenticatorView(container, options = {}) {
     qrAutoHideTimer = null;
     activeQrId = null;
     activeQrUri = '';
+    activeQrSecret = '';
+    activeQrSecretVisible = false;
   }
 
   async function openQrTransfer(id) {
@@ -642,6 +690,8 @@ export async function mountAuthenticatorView(container, options = {}) {
       qrSvgFactory = createQrSvgElement;
       activeQrId = id;
       activeQrUri = res.uri;
+      activeQrSecret = res.secret || '';
+      activeQrSecretVisible = false;
       clearTimeout(qrAutoHideTimer);
       qrAutoHideTimer = setTimeout(() => {
         hideQrPreview();
@@ -774,6 +824,48 @@ export async function mountAuthenticatorView(container, options = {}) {
         const qrHint = document.createElement('p');
         qrHint.className = 'auth-qr-hint';
         qrHint.textContent = 'Отсканируйте камерой Google Authenticator / 2FAS на телефоне. Не показывайте экран посторонним.';
+        if (activeQrSecret) {
+          const secretRow = document.createElement('div');
+          secretRow.className = 'auth-secret-row';
+          const secretCode = document.createElement('code');
+          secretCode.className = 'auth-secret-code';
+          secretCode.textContent = activeQrSecretVisible ? formatSecretGroups(activeQrSecret) : '•••• •••• •••• ••••';
+          const secretActions = document.createElement('div');
+          secretActions.className = 'auth-secret-actions';
+          const toggleSecretBtn = document.createElement('button');
+          toggleSecretBtn.type = 'button';
+          toggleSecretBtn.className = 'text-button';
+          toggleSecretBtn.textContent = activeQrSecretVisible ? 'Скрыть ключ' : '👁 Показать ключ';
+          toggleSecretBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            activeQrSecretVisible = !activeQrSecretVisible;
+            renderList();
+          });
+          const copySecretBtn = document.createElement('button');
+          copySecretBtn.type = 'button';
+          copySecretBtn.className = 'text-button';
+          copySecretBtn.textContent = '📋 Копировать ключ';
+          copySecretBtn.addEventListener('click', async e => {
+            e.stopPropagation();
+            try {
+              await navigator.clipboard.writeText(activeQrSecret);
+              chrome.runtime.sendMessage({ type: 'CLIPBOARD_COPIED' }).catch(() => {});
+              setStatus('✓ Секретный ключ 2FA скопирован (очистится через 45 сек)', 'ok');
+            } catch {
+              const copyRes = await chrome.runtime.sendMessage({ type: 'COPY_CLIPBOARD', text: activeQrSecret }).catch(() => null);
+              if (copyRes?.status === 'copied') {
+                setStatus('✓ Секретный ключ 2FA скопирован (очистится через 45 сек)', 'ok');
+              } else {
+                setStatus('Не удалось скопировать ключ.', 'err');
+              }
+            }
+          });
+          secretActions.append(toggleSecretBtn, copySecretBtn);
+          secretRow.append(secretCode, secretActions);
+          qrBox.append(svgEl, secretRow, qrHint);
+        } else {
+          qrBox.append(svgEl, qrHint);
+        }
         const closeQrBtn = document.createElement('button');
         closeQrBtn.type = 'button';
         closeQrBtn.className = 'text-button';
@@ -783,7 +875,7 @@ export async function mountAuthenticatorView(container, options = {}) {
           hideQrPreview();
           renderList();
         });
-        qrBox.append(svgEl, qrHint, closeQrBtn);
+        qrBox.append(closeQrBtn);
         card.append(qrBox);
       }
 

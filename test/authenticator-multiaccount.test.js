@@ -13,7 +13,8 @@ import {
   getTotpCandidatesForSite,
   listAllTotpCodes,
   importTotpPayload,
-  exportTotpVault
+  exportTotpVault,
+  exportTotpAccountUri
 } from '../src/totp.js';
 
 function makeChromeStorageMock(initialLocal = {}, initialSession = {}) {
@@ -663,5 +664,41 @@ test('BloFin SPA 6-box, maxlength="6" and aria-hidden overlay 2FA forms detect a
     }
   } finally {
     Object.assign(globalThis, prior);
+  }
+});
+
+test('importTotpPayload accepts Authenticator.cc numeric type 1 (TOTP), skips HOTP type 2, and exportTotpAccountUri returns raw Base32 secret', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const authCcNumericJson = JSON.stringify({
+      entryTotp: {
+        issuer: 'GitHub',
+        account: 'dev@example.com',
+        secret: SAMPLE_SECRETS.okx1,
+        type: 1,
+        digits: 6,
+        period: 30
+      },
+      entryHotp: {
+        issuer: 'LegacyHotp',
+        account: 'old@example.com',
+        secret: SAMPLE_SECRETS.okx2,
+        type: 2
+      }
+    });
+    const res = await importTotpPayload(authCcNumericJson);
+    assert.equal(res.imported, 1);
+    assert.equal(res.total, 1);
+
+    const listed = await listAllTotpCodes('https://github.com');
+    assert.equal(listed.count, 1);
+    assert.equal(listed.items[0].issuer, 'GitHub');
+
+    const exported = await exportTotpAccountUri(listed.items[0].id);
+    assert.equal(exported.secret, SAMPLE_SECRETS.okx1);
+    assert.match(exported.uri, new RegExp(`secret=${SAMPLE_SECRETS.okx1}`));
+  } finally {
+    restore();
   }
 });

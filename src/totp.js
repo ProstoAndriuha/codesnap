@@ -1037,7 +1037,10 @@ function parseImportItems(rawText, fallback = {}) {
         for (const val of Object.values(data)) {
           if (!val || typeof val !== 'object') continue;
           if (val.encrypted) { hadEncrypted = true; continue; }
-          if (!val.secret || (val.type && !/totp/i.test(String(val.type)))) continue;
+          const rawType = val.type;
+          const isTotp = rawType === undefined || rawType === null || rawType === '' ||
+            rawType === 1 || String(rawType) === '1' || /totp/i.test(String(rawType));
+          if (!val.secret || !isTotp) continue;
           pushParsed(val.secret, {
             issuer: val.issuer || val.account || 'Account',
             account: val.account || '',
@@ -1144,6 +1147,7 @@ export async function exportTotpAccountUri(id) {
     id: entry.id,
     issuer: entry.issuer,
     account: entry.account ?? '',
+    secret: entry.secret,
     uri: buildOtpAuthUri(entry)
   };
 }
