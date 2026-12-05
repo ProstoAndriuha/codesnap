@@ -144,6 +144,10 @@ select:focus-visible,button:focus-visible,.switch input:focus-visible+.slider{ou
 .auth-textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
 .auth-file-btn{display:block;text-align:center;cursor:pointer}
 .auth-export-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+.auth-export-confirm-host[hidden]{display:none}
+.auth-export-confirm{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding:8px 10px;border:1px solid #f2c88b;border-radius:10px;background:#fff8eb;color:#945208;font-size:11px;line-height:1.4}
+.auth-export-warning{margin:0;font-weight:650}
+.auth-export-confirm-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .auth-list{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;padding-right:2px}
 .auth-tile{padding:12px 14px;border:1px solid #dce3f2;border-radius:13px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
 .auth-tile:hover{border-color:#93a8f5;background:#f9fbff}

@@ -74,6 +74,7 @@ export async function mountAuthenticatorView(container, options = {}) {
   let items = [];
   let searchQuery = '';
   let drawerMode = options.initialDrawer ?? null; // 'import' | 'add' | 'pin' | null
+  let pendingExportFormat = null; // 'txt' | 'json' | null
   let editMode = false;
   let editingId = null;
   let pinProtected = false;
@@ -230,6 +231,9 @@ export async function mountAuthenticatorView(container, options = {}) {
 
   function renderDrawer() {
     drawer.replaceChildren();
+    if (drawerMode !== 'import') {
+      pendingExportFormat = null;
+    }
     if (vaultLocked) {
       drawer.hidden = false;
       const form = document.createElement('form');
@@ -376,32 +380,96 @@ export async function mountAuthenticatorView(container, options = {}) {
 
       const exportRow = document.createElement('div');
       exportRow.className = 'auth-export-row';
+      const exportConfirmHost = document.createElement('div');
+      exportConfirmHost.className = 'auth-export-confirm-host';
+
+      const exportConfigs = {
+        txt: {
+          filename: 'codesnap-2fa-backup.txt',
+          mime: 'text/plain;charset=utf-8',
+          confirmLabel: 'Confirm .txt download',
+          doneStatus: '✓ Бэкап .txt скачан локально.'
+        },
+        json: {
+          filename: 'codesnap-2fa-backup.json',
+          mime: 'application/json;charset=utf-8',
+          confirmLabel: 'Confirm .json download',
+          doneStatus: '✓ Бэкап .json скачан локально.'
+        }
+      };
+
+      const renderExportConfirm = () => {
+        exportConfirmHost.replaceChildren();
+        if (!pendingExportFormat || !exportConfigs[pendingExportFormat]) {
+          exportConfirmHost.hidden = true;
+          return;
+        }
+        const format = pendingExportFormat;
+        const cfg = exportConfigs[format];
+        exportConfirmHost.hidden = false;
+
+        const warnBox = document.createElement('div');
+        warnBox.className = 'auth-export-confirm';
+        warnBox.setAttribute('role', 'alert');
+
+        const warnText = document.createElement('p');
+        warnText.className = 'auth-export-warning';
+        warnText.textContent = '⚠ This file contains unencrypted 2FA secret keys — store it securely.';
+
+        const actions = document.createElement('div');
+        actions.className = 'auth-export-confirm-actions';
+
+        const confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'secondary auth-export-confirm-btn';
+        confirmBtn.textContent = cfg.confirmLabel;
+        confirmBtn.addEventListener('click', async () => {
+          try {
+            const res = await sendTotpAction({ command: 'export', format });
+            triggerDownload(cfg.filename, res.data, cfg.mime);
+            pendingExportFormat = null;
+            renderExportConfirm();
+            setStatus(cfg.doneStatus, 'ok');
+          } catch (err) {
+            setStatus(err.message, 'err');
+          }
+        });
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'text-button auth-export-cancel-btn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', () => {
+          pendingExportFormat = null;
+          renderExportConfirm();
+        });
+
+        actions.append(confirmBtn, cancelBtn);
+        warnBox.append(warnText, actions);
+        exportConfirmHost.append(warnBox);
+      };
+
       const expTxt = document.createElement('button');
       expTxt.type = 'button';
       expTxt.className = 'text-button';
       expTxt.textContent = '⬇ Экспорт .txt (otpauth)';
-      expTxt.addEventListener('click', async () => {
-        try {
-          const res = await sendTotpAction({ command: 'export', format: 'txt' });
-          triggerDownload('codesnap-2fa-backup.txt', res.data);
-          setStatus('✓ Бэкап .txt скачан локально.', 'ok');
-        } catch (err) { setStatus(err.message, 'err'); }
+      expTxt.addEventListener('click', () => {
+        pendingExportFormat = 'txt';
+        renderExportConfirm();
       });
 
       const expJson = document.createElement('button');
       expJson.type = 'button';
       expJson.className = 'text-button';
       expJson.textContent = '⬇ Экспорт .json';
-      expJson.addEventListener('click', async () => {
-        try {
-          const res = await sendTotpAction({ command: 'export', format: 'json' });
-          triggerDownload('codesnap-2fa-backup.json', res.data, 'application/json;charset=utf-8');
-          setStatus('✓ Бэкап .json скачан локально.', 'ok');
-        } catch (err) { setStatus(err.message, 'err'); }
+      expJson.addEventListener('click', () => {
+        pendingExportFormat = 'json';
+        renderExportConfirm();
       });
 
       exportRow.append(expTxt, expJson);
-      box.append(heading, desc, fileLabel, pasteArea, importTextBtn, exportRow);
+      renderExportConfirm();
+      box.append(heading, desc, fileLabel, pasteArea, importTextBtn, exportRow, exportConfirmHost);
       drawer.append(box);
       return;
     }
