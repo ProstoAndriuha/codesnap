@@ -135,12 +135,13 @@ globalThis.CodeSnapWebmail = (() => {
   function parseRelativeTimestamp(rawText, now = Date.now()) {
     const text = String(rawText ?? '').replace(/\s+/g, ' ').trim();
     if (!text) return null;
-    if (/(?:вчера|yesterday|позавчера|hier|ayer|gestern|ieri)/i.test(text)) return null;
+    if (/(?:вчера|вчора|yesterday|позавчера|hier|ayer|gestern|ieri|wczoraj|dün)/iu.test(text)) return null;
 
-    if (/(?:только\s+что|сейчас|just\s*now|moments?\s+ago|<\s*1\s*(?:m|min|мин))/i.test(text)) return now - 5_000;
-    const secMatch = /(?:^|\D)(\d{1,2})\s*(?:сек(?:унд[ауы]?)?|secs?|seconds?)(?=$|[^A-Za-zА-Яа-яЁё])/i.exec(text);
+    // "just now" in RU/EN/DE/FR/ES/TR/UK/PL webmail UIs.
+    if (/(?:только\s+что|сейчас|just\s*now|moments?\s+ago|gerade\s+eben|à\s+l['’]instant|ahora\s+mismo|hace\s+un\s+momento|şimdi|az\s+önce|щойно|przed\s+chwilą|<\s*1\s*(?:m|min|мин|хв|dk))/iu.test(text)) return now - 5_000;
+    const secMatch = /(?:^|\D)(\d{1,2})\s*(?:сек(?:унд[ауыи]?)?|secs?|seconds?|sek(?:unden|und[ayę]?)?|secondes?|seg(?:undos?)?|sn|saniye)(?=$|\P{L})/iu.exec(text);
     if (secMatch) return now - Number(secMatch[1]) * 1000;
-    const minMatch = /(?:^|\D)(\d{1,2})\s*(?:мин(?:ут[ауы]?)?|mins?|minutes?|m)(?=$|[^A-Za-zА-Яа-яЁё])/i.exec(text);
+    const minMatch = /(?:^|\D)(\d{1,2})\s*(?:мин(?:ут[ауы]?)?|хв(?:илин[аиу]?)?|mins?|minutes?|minuten?|minutos?|minut[ayę]?|dk|dakika|m)(?=$|\P{L})/iu.exec(text);
     if (minMatch) {
       const mins = Number(minMatch[1]);
       return mins <= 20 ? now - mins * 60_000 : null;
