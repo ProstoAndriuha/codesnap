@@ -89,3 +89,35 @@ test('ecosystem and DKIM/Reply-To/body-domain attribution connect cross-domain m
   assert.equal(subjMatch.candidate.requiresReview, true);
   assert.equal(rankCandidates([subjectBrandOnly], { siteId: 'generic', origin: 'https://acmeportal.com.evil.test', now }).status, 'none');
 });
+
+test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with Atlassian mail but not lookalikes', () => {
+  const now = Date.now();
+  const atlassianMail = {
+    id: 'atl-1',
+    from: 'Atlassian <noreply@am.atlassian.com>',
+    subject: 'Your Atlassian verification code',
+    body: 'Use this code to verify your email address: 418273',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://atlassian.com', 'https://id.atlassian.com', 'https://acme.atlassian.net', 'https://bitbucket.org']) {
+    const result = rankCandidates([atlassianMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '418273', origin);
+  }
+
+  const bitbucketMail = {
+    id: 'bb-1',
+    from: 'Bitbucket <noreply@bitbucket.org>',
+    subject: 'Confirm your email',
+    body: 'Your one-time code: 905162',
+    timestamp: now - 2000
+  };
+  assert.equal(rankCandidates([bitbucketMail], { siteId: 'generic', origin: 'https://id.atlassian.com', now }).candidate.code, '905162');
+
+  for (const origin of ['https://atlassian.com.evil.test', 'https://bitbucket.org.evil.test', 'https://atlassian-login.test']) {
+    assert.equal(rankCandidates([atlassianMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+    assert.equal(rankCandidates([bitbucketMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+
+  assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
+});
