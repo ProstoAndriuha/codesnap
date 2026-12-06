@@ -267,27 +267,35 @@ globalThis.CodeSnapWebmail = (() => {
       if (bodyCandidates.length) break;
     }
 
-    for (const [idx, bodyEl] of bodyCandidates.slice(0, 4).entries()) {
+    const recentBodies = bodyCandidates.map((bodyEl, idx) => {
+      const scope = bodyEl.closest?.('[data-message-id], article, [role="region"], [role="main"]') || doc;
+      const timeStr = firstAttrOrText(scope, profile.time ?? ['time']) || firstAttrOrText(doc, profile.time ?? []);
+      return { bodyEl, idx, scope, timestamp: parseRelativeTimestamp(timeStr, now) };
+    }).filter(({ timestamp }) => timestamp !== null);
+
+    if (bodyCandidates.length > 4) {
+      // Gmail and Proton render conversations oldest first, which breaks timestamp ties.
+      const newestLast = provider === 'gmail' || provider === 'proton';
+      recentBodies.sort((a, b) => b.timestamp - a.timestamp || (newestLast ? b.idx - a.idx : a.idx - b.idx));
+    }
+
+    for (const { bodyEl, idx, scope, timestamp } of recentBodies) {
       const body = containerBodyText(bodyEl);
       if (body.length < 8) continue;
-      const scope = bodyEl.closest?.('[data-message-id], article, [role="region"], [role="main"]') || doc;
       const subject = firstText(scope, profile.subject ?? ['h1', 'h2']) || firstText(doc, profile.subject ?? ['h1', 'h2']);
       const from = firstText(scope, profile.sender ?? ['[email]', '[data-email]', '[title*="@"]']) || firstText(doc, profile.sender ?? []);
-      const timeStr = firstAttrOrText(scope, profile.time ?? ['time']) || firstAttrOrText(doc, profile.time ?? []);
-      const ts = parseRelativeTimestamp(timeStr, now);
-      if (ts !== null) {
-        messages.push({
-          id: `webmail-${provider}-open-${idx}`,
-          from,
-          subject,
-          body,
-          html: String(bodyEl.innerHTML ?? '').slice(0, 80_000),
-          links: extractLinksFromContainer(bodyEl),
-          timestamp: ts,
-          accountEmail,
-          accountProvider: provider
-        });
-      }
+      messages.push({
+        id: `webmail-${provider}-open-${idx}`,
+        from,
+        subject,
+        body,
+        html: String(bodyEl.innerHTML ?? '').slice(0, 80_000),
+        links: extractLinksFromContainer(bodyEl),
+        timestamp,
+        accountEmail,
+        accountProvider: provider
+      });
+      if (messages.length === 4) break;
     }
 
     const rowSelectors = profile.rows ?? ['[role="row"]', '[role="listitem"]'];
