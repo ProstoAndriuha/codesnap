@@ -66,7 +66,8 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['sentry.io'], mailDomains: ['sentry.io', 'md.getsentry.com'], aliases: ['sentry'] },
   { siteDomains: ['twilio.com', 'sendgrid.com'], mailDomains: ['twilio.com', 'sendgrid.com'], aliases: ['twilio', 'sendgrid'] },
   { siteDomains: ['railway.app', 'render.com'], mailDomains: ['railway.app', 'render.com'], aliases: ['railway', 'render'] },
-  { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] }
+  { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] },
+  { siteDomains: ['shopify.com', 'accounts.shopify.com', 'admin.shopify.com'], mailDomains: ['shopify.com', 'accounts.shopify.com', 'mailer.shopify.com'], aliases: ['shopify'] }
 ]);
 
 const SHARED_SUFFIX_REGEX = /(?:^|\.)(?:github\.io|pages\.dev|vercel\.app|netlify\.app|web\.app|appspot\.com|herokuapp\.com|onrender\.com|railway\.app|fly\.dev|supabase\.co|firebaseapp\.com|workers\.dev)$/;
