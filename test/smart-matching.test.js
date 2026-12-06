@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractCodeCandidates, extractCodes, rankCandidates, siteIdentity, matchesMaskedEmail, dkimDomains } from '../src/core.js';
+import { extractCodeCandidates, extractCodes, rankCandidates, siteIdentity, matchesMaskedEmail, dkimDomains, checkPhishingRisk } from '../src/core.js';
 
 test('extracts space-separated, hyphenated, emphasized HTML and subject-only OTP codes while ignoring URL numbers', () => {
   assert.deepEqual(extractCodes('Your login code is 483 921. Valid for 5 minutes.'), ['483921']);
@@ -90,6 +90,23 @@ test('ecosystem and DKIM/Reply-To/body-domain attribution connect cross-domain m
   assert.equal(rankCandidates([subjectBrandOnly], { siteId: 'generic', origin: 'https://acmeportal.com.evil.test', now }).status, 'none');
 });
 
+test('Linear ecosystem preset matches verification mail from mail.linear.app and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const linearMail = {
+    id: 'lin-1',
+    from: 'Linear <no-reply@mail.linear.app>',
+    subject: 'Your Linear verification code',
+    body: 'Verification code: 129483',
+    timestamp: now - 2000
+  };
+  const linearResult = rankCandidates([linearMail], { siteId: 'generic', origin: 'https://linear.app', now });
+  assert.equal(linearResult.status, 'found');
+  assert.equal(linearResult.candidate.code, '129483');
+
+  assert.equal(rankCandidates([linearMail], { siteId: 'generic', origin: 'https://linear.app.evil.test', now }).status, 'none');
+});
+
 test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with Atlassian mail but not lookalikes', () => {
   const now = Date.now();
   const atlassianMail = {
@@ -120,6 +137,32 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
   }
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
+});
+
+test('Phishing Guard flags punycode and visual homographs without flagging trusted or unrelated domains', () => {
+  // Exact trusted ecosystem domain is not suspicious.
+  assert.deepEqual(checkPhishingRisk('https://www.okx.com'), { suspicious: false });
+  assert.deepEqual(checkPhishingRisk('https://paypal.com'), { suspicious: false });
+
+  // Punycode lookalike of paypal.com ('pаypal' with a Cyrillic а).
+  const idn = checkPhishingRisk('https://xn--pypal-4ve.com');
+  assert.equal(idn.suspicious, true);
+  assert.equal(idn.reason, 'idn_homograph');
+  assert.equal(idn.targetDomain, 'paypal.com');
+
+  // Visual homographs: '1' vs 'l' and '00' vs 'oo'.
+  const vis1 = checkPhishingRisk('https://paypa1.com');
+  assert.equal(vis1.suspicious, true);
+  assert.equal(vis1.reason, 'visual_homograph');
+  assert.equal(vis1.targetDomain, 'paypal.com');
+
+  const vis2 = checkPhishingRisk('https://g00gle.com', ['google.com']);
+  assert.equal(vis2.suspicious, true);
+  assert.equal(vis2.reason, 'visual_homograph');
+  assert.equal(vis2.targetDomain, 'google.com');
+
+  // Unrelated domains are not falsely flagged.
+  assert.deepEqual(checkPhishingRisk('https://news.example.org'), { suspicious: false });
 });
 
 test('Sentry ecosystem preset matches verification mail from md.getsentry.com and rejects lookalike origins', () => {
