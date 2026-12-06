@@ -269,3 +269,45 @@ test('CodeSnapWebmail activates on iCloud Mail after SPA navigation from icloud.
     dom.window.close();
   }
 });
+
+test('CodeSnapWebmail reads GMX / Mail.com messages and unwraps deref links', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <div class="page-body">
+      <span aria-label="user@gmx.net"></span>
+      <div role="main">
+        <article>
+          <h1>GitHub verification code</h1>
+          <span title="noreply@github.com">GitHub</span>
+          <time>2 min ago</time>
+          <div>Your GitHub code is 849201. <a href="https://deref-gmx.com/?redirectUrl=https%3A%2F%2Fgithub.com%2Fverify%3Ftoken%3Dabc123456789">Verify</a></div>
+          <iframe srcdoc="<p>Your GitHub code is 849201.</p>"></iframe>
+        </article>
+      </div>
+      <table>
+        <tr data-component="MessageListRow" aria-label="Unread message from GitHub">
+          <td><span title="noreply@github.com">GitHub</span></td>
+          <td><a href="#">GitHub verification code</a></td>
+          <td><time>yesterday</time></td>
+        </tr>
+        <tr data-component="MessageListRow" aria-label="Unread message from GitHub">
+          <td><span title="noreply@github.com">GitHub</span></td>
+          <td><a href="#">GitHub verification code</a></td>
+          <td><time>2 min ago</time></td>
+        </tr>
+      </table>
+    </div>
+  `, 'https://3c.gmx.net/mail/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, '3c.gmx.net', now);
+    assert.equal(scan.provider, 'gmx');
+    assert.equal(scan.accountEmail, 'user@gmx.net');
+    assert.equal(scan.messages.length, 2);
+    assert.match(scan.messages[0].body, /849201/);
+    assert.equal(scan.messages[0].links[0].url, 'https://github.com/verify?token=abc123456789');
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, 'GitHub verification code');
+  } finally {
+    dom.window.close();
+  }
+});
