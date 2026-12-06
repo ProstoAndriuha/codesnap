@@ -805,3 +805,49 @@ test('CodeSnapWebmail reads AOL Mail messages and surfaces unread row hints', ()
     dom.window.close();
   }
 });
+
+test('unwrapLink resolves Google, SafeLinks, Yahoo and GMX redirectors and rejects unsafe targets', () => {
+  const { api, dom } = loadWebmail('<html></html>', 'https://example.com/');
+  try {
+    // Google /url with the q parameter and the url parameter
+    assert.equal(
+      api.unwrapLink('https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fverify%3Ftoken%3Dabc'),
+      'https://example.com/verify?token=abc',
+    );
+    assert.equal(
+      api.unwrapLink('https://google.com/url?url=https%3A%2F%2Fexample.com%2Fverify'),
+      'https://example.com/verify',
+    );
+
+    // Outlook SafeLinks wrapper
+    assert.equal(
+      api.unwrapLink('https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Flinear.app%2Fverify&data=05'),
+      'https://linear.app/verify',
+    );
+
+    // Yahoo redirectUrl and GMX redirectUrl / url / u parameters
+    assert.equal(
+      api.unwrapLink('https://mail.yahoo.com/d/folders/1?redirectUrl=https%3A%2F%2Fexample.com%2Fyahoo-target'),
+      'https://example.com/yahoo-target',
+    );
+    assert.equal(
+      api.unwrapLink('https://deref-gmx.com/mail/client/link?url=https%3A%2F%2Fexample.com%2Fgmx-target'),
+      'https://example.com/gmx-target',
+    );
+    assert.equal(
+      api.unwrapLink('https://deref-mail.com/mail/client/link?u=https%3A%2F%2Fexample.com%2Fu-target'),
+      'https://example.com/u-target',
+    );
+
+    // A plain non-redirector URL passes through untouched
+    assert.equal(api.unwrapLink('https://example.com/plain'), 'https://example.com/plain');
+
+    // Unsafe targets are rejected
+    assert.equal(api.unwrapLink('https://www.google.com/url?q=http%3A%2F%2Finsecure.example.com%2F'), null);
+    assert.equal(api.unwrapLink('javascript:alert(1)'), null);
+    assert.equal(api.unwrapLink('not a url'), null);
+    assert.equal(api.unwrapLink('http://example.com/plain'), null);
+  } finally {
+    dom.window.close();
+  }
+});
