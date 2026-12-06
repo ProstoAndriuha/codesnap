@@ -279,3 +279,22 @@ test('Netlify preset links Netlify sign-in pages with Netlify mail but not looka
     assert.equal(rankCandidates([netlifyMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mail but not lookalikes', () => {
+  const now = Date.now();
+  const digitaloceanMail = {
+    id: 'do-1',
+    from: 'DigitalOcean <noreply@email.digitalocean.com>',
+    subject: 'Your DigitalOcean verification code',
+    body: 'Verification code: 839201',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://digitalocean.com', 'https://cloud.digitalocean.com']) {
+    const result = rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '839201', origin);
+  }
+  for (const origin of ['https://digitalocean.com.evil.test', 'https://digitalocean-cloud.test']) {
+    assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+});
