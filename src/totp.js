@@ -88,7 +88,8 @@ export async function awaitFreshTotpResult(getterFn, {
 }
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-const PBKDF2_ITERATIONS = 150_000;
+const PBKDF2_ITERATIONS = 600_000;
+const LEGACY_PBKDF2_ITERATIONS = 150_000;
 
 const BRAND_NOISE = new Set([
   'com', 'net', 'org', 'io', 'ru', 'me', 'co', 'totp', '2fa', 'mfa', 'otp', 'auth', 'ga',
@@ -464,7 +465,7 @@ async function importRawAesKey(rawBytes) {
   return crypto.subtle.importKey('raw', rawBytes, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
 }
 
-async function derivePinAesKey(passphrase, saltBytes) {
+async function derivePinAesKey(passphrase, saltBytes, iterations = LEGACY_PBKDF2_ITERATIONS) {
   const baseKey = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(String(passphrase ?? '')),
@@ -473,7 +474,7 @@ async function derivePinAesKey(passphrase, saltBytes) {
     ['deriveKey']
   );
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
     true,
@@ -590,7 +591,7 @@ async function saveVaultEntries(entries, existingVault) {
     if (!session.totpSessionKey) throw new Error('TOTP_LOCKED');
     const key = await importRawAesKey(fromBase64(session.totpSessionKey));
     const encrypted = await encryptEntries(entries, key);
-    nextVault = { v: 1, mode: 'pin', salt: existingVault.salt, ...encrypted };
+    nextVault = { v: 1, mode: 'pin', salt: existingVault.salt, iterations: existingVault.iterations ?? LEGACY_PBKDF2_ITERATIONS, ...encrypted };
   } else {
     const rawKey = existingVault?.localKey ? fromBase64(existingVault.localKey) : crypto.getRandomValues(new Uint8Array(32));
     const key = await importRawAesKey(rawKey);
@@ -629,7 +630,7 @@ export async function unlockTotpVault(passphrase) {
   if (!totpVault || totpVault.mode !== 'pin') return { ok: true };
   let key;
   try {
-    key = await derivePinAesKey(passphrase, fromBase64(totpVault.salt));
+    key = await derivePinAesKey(passphrase, fromBase64(totpVault.salt), totpVault.iterations ?? LEGACY_PBKDF2_ITERATIONS);
     await decryptEntries(totpVault, key);
   } catch {
     throw new Error('TOTP_WRONG_PIN');
@@ -654,7 +655,7 @@ export async function setTotpPassphrase(newPassphrase, currentPassphrase = '') {
       if (session.totpSessionKey) {
         key = await importRawAesKey(fromBase64(session.totpSessionKey));
       } else if (currentPassphrase) {
-        key = await derivePinAesKey(currentPassphrase, fromBase64(totpVault.salt));
+        key = await derivePinAesKey(currentPassphrase, fromBase64(totpVault.salt), totpVault.iterations ?? LEGACY_PBKDF2_ITERATIONS);
       } else {
         throw new Error('TOTP_LOCKED');
       }
@@ -673,12 +674,12 @@ export async function setTotpPassphrase(newPassphrase, currentPassphrase = '') {
   const hints = entries.map(buildHint);
   if (nextPin) {
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    const pinKey = await derivePinAesKey(nextPin, salt);
+    const pinKey = await derivePinAesKey(nextPin, salt, PBKDF2_ITERATIONS);
     const encrypted = await encryptEntries(entries, pinKey);
     const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pinKey));
     await chrome.storage.session?.set?.({ totpSessionKey: toBase64(raw) });
     await chrome.storage.local.set({
-      totpVault: { v: 1, mode: 'pin', salt: toBase64(salt), ...encrypted },
+      totpVault: { v: 1, mode: 'pin', salt: toBase64(salt), iterations: PBKDF2_ITERATIONS, ...encrypted },
       totpSiteHints: hints,
       totpEnabled: hints.length > 0
     });
