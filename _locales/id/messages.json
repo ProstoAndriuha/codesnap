@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – Kode Email & Tautan Aktivasi"
+  },
+  "appDescription": {
+    "message": "Temukan kode verifikasi dan tautan aktivasi di Gmail, Yandex, Outlook, Yahoo, Mail.ru, dan lainnya — 100% lokal di browser Anda."
+  },
+  "tagline": {
+    "message": "Kode email & tautan aktivasi Anda, 100% lokal."
+  },
+  "currentWebsite": {
+    "message": "SITUS SAAT INI"
+  },
+  "checkingPage": {
+    "message": "Memeriksa halaman…"
+  },
+  "lookingForField": {
+    "message": "Mencari kolom verifikasi"
+  },
+  "lookingForCode": {
+    "message": "Mencari kode Anda…"
+  },
+  "checkAgain": {
+    "message": "↻ Periksa lagi"
+  },
+  "badgeChecking": {
+    "message": "Memeriksa"
+  },
+  "badge2fa": {
+    "message": "Aplikasi 2FA"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "Kode email siap"
+  },
+  "badgeLinkReady": {
+    "message": "Tautan aktivasi"
+  },
+  "badgeFound": {
+    "message": "Kolom kode ditemukan"
+  },
+  "badgeManual": {
+    "message": "Pencarian manual"
+  },
+  "desc2fa": {
+    "message": "Kolom ini memerlukan kode dari aplikasi autentikator."
+  },
+  "desc2faRecovery": {
+    "message": "Kolom ini memerlukan kode cadangan atau pemulihan."
+  },
+  "desc2faHardware": {
+    "message": "Kolom ini memerlukan kunci perangkat keras atau passkey."
+  },
+  "descSms": {
+    "message": "Kolom ini memerlukan kode pesan teks."
+  },
+  "descEmail": {
+    "message": "Kode email yang cocok dapat muncul di samping kolom."
+  },
+  "descLinkPrompt": {
+    "message": "Halaman tautan konfirmasi terdeteksi. Mencari tautan di email Anda…"
+  },
+  "descUnknown": {
+    "message": "Periksa sumber kode yang diminta sebelum menggunakan email Anda."
+  },
+  "descManual": {
+    "message": "Belum ada kolom kode. Anda tetap dapat mencari kode atau tautan aktivasi di email Anda."
+  },
+  "tapToInsert": {
+    "message": "Ketuk untuk menyisipkan ↗"
+  },
+  "tapToCopy": {
+    "message": "Ketuk untuk menyalin ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Buka tautan konfirmasi ↗"
+  },
+  "copyLink": {
+    "message": "Salin tautan"
+  },
+  "linkOpened": {
+    "message": "Tautan konfirmasi dibuka di tab baru."
+  },
+  "codeInserted": {
+    "message": "Kode disisipkan. Selesaikan di situs web."
+  },
+  "codeCopied": {
+    "message": "Kode disalin. Tempelkan ke situs web."
+  },
+  "gmailAccounts": {
+    "message": "Akun email"
+  },
+  "chooseAccount": {
+    "message": "Pilih akun email"
+  },
+  "mailProviderLabel": {
+    "message": "Layanan email"
+  },
+  "allAccounts": {
+    "message": "Semua akun yang terhubung"
+  },
+  "connectGmail": {
+    "message": "Hubungkan email"
+  },
+  "removeSelected": {
+    "message": "Hapus yang dipilih"
+  },
+  "connectPrompt": {
+    "message": "Hubungkan Gmail atau buka tab webmail apa pun untuk menemukan kode & tautan."
+  },
+  "directMailPrivacy": {
+    "message": "100% lokal di browser Anda. Tanpa server CodeSnap, tanpa helper Python, tanpa mengirim atau menghapus email."
+  },
+  "privacyLink": {
+    "message": "Privasi"
+  },
+  "codesBesideFields": {
+    "message": "Kode di samping kolom"
+  },
+  "autoAppear": {
+    "message": "Muncul otomatis. Ketuk kode untuk menyisipkannya."
+  },
+  "proHeadline": {
+    "message": "OAuth Gmail langsung, 2FA tak terbatas (>5), Dual Fill & Pemeriksaan Penarikan."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Beberapa akun email"
+  },
+  "proFeatBeside": {
+    "message": "✓ Kode & tautan di samping kolom"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Pencarian aktif lebih cepat"
+  },
+  "proFeatMatch": {
+    "message": "✓ Pencocokan situs cerdas"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% lokal & tanpa iklan"
+  },
+  "proNote": {
+    "message": "Verifikasi Ed25519 offline — 100% lokal di browser Anda, tanpa server."
+  },
+  "footerTrust": {
+    "message": "CodeSnap tidak pernah mengirim formulir atau membuka tautan secara otomatis."
+  },
+  "inlineChoose": {
+    "message": "Pilih email yang Anda minta"
+  },
+  "inlineJustNow": {
+    "message": "baru saja"
+  },
+  "settingsTitle": {
+    "message": "Pengaturan"
+  },
+  "inlineFill": {
+    "message": "Isi"
+  },
+  "inlineOpenLink": {
+    "message": "Buka tautan"
+  },
+  "inlineOpenShort": {
+    "message": "Tautan"
+  },
+  "detailedPopupDescription": {
+    "message": "Tampilkan kode, tautan, pengirim, akun, dan waktu di samping kolom."
+  },
+  "inlineChooseShort": {
+    "message": "Pilih"
+  },
+  "inlineMinutesAgo": {
+    "message": "mnt lalu"
+  },
+  "inlineExpired": {
+    "message": "Kode kedaluwarsa. Cari lagi."
+  },
+  "detailedPopupTitle": {
+    "message": "Popup terperinci"
+  },
+  "inlineFailed": {
+    "message": "Tidak dapat menyisipkan"
+  },
+  "inlineReview": {
+    "message": "Periksa pengirim dan subjek sebelum melanjutkan"
+  },
+  "inlineLatest": {
+    "message": "TERBARU"
+  },
+  "localWebmailTitle": {
+    "message": "Tab webmail lokal"
+  },
+  "localWebmailDescription": {
+    "message": "Membaca kode terbaru dan tautan aktivasi secara lokal dari tab Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL, dan GMX yang terbuka, tanpa kata sandi."
+  },
+  "localApiOptional": {
+    "message": "API lokal langsung (tanpa tab terbuka, opsional)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Token API Fastmail (JMAP, hanya baca)"
+  },
+  "outlookClientIdLabel": {
+    "message": "ID Klien Aplikasi Microsoft (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Hubungkan API lokal"
+  },
+  "cmdFillCode": {
+    "message": "Temukan dan sisipkan kode verifikasi"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: Temukan & sisipkan kode verifikasi"
+  },
+  "totpTitle": {
+    "message": "Autentikator 2FA"
+  },
+  "totpAddToggle": {
+    "message": "+ Tambah kunci 2FA"
+  },
+  "totpScanPage": {
+    "message": "Pindai QR / kunci di halaman"
+  },
+  "totpInputLabel": {
+    "message": "Rahasia Base32 atau URI otpauth://"
+  },
+  "totpIssuerLabel": {
+    "message": "Nama layanan / situs web"
+  },
+  "totpSave": {
+    "message": "Simpan 2FA secara lokal"
+  },
+  "dualFillAction": {
+    "message": "⚡ Sisipkan kedua kode (Email + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Kode Email dan 2FA sama-sama disisipkan."
+  },
+  "autoClearTitle": {
+    "message": "Bersihkan papan klip otomatis"
+  },
+  "autoClearDescription": {
+    "message": "Bersihkan kode verifikasi yang disalin dari papan klip setelah 45 detik."
+  },
+  "muteThisSite": {
+    "message": "Sembunyikan chip di situs ini"
+  },
+  "unmuteThisSite": {
+    "message": "Aktifkan chip di situs ini"
+  },
+  "muteSiteInline": {
+    "message": "Sembunyikan di situs ini"
+  },
+  "inlineExpiredShort": {
+    "message": "Kedaluwarsa"
+  },
+  "withdrawCheckTitle": {
+    "message": "Pemeriksaan detail penarikan"
+  },
+  "withdrawCheckDescription": {
+    "message": "Tampilkan jumlah dan alamat wallet dari email penarikan di samping kode untuk melindungi dari manipulasi alamat."
+  }
+}
