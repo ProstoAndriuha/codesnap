@@ -121,3 +121,33 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
 });
+
+test('Twilio / SendGrid ecosystem preset matches verification mail from sendgrid.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const sendgridMail = {
+    id: 'sg-1',
+    from: 'SendGrid <no-reply@sendgrid.com>',
+    subject: 'Your SendGrid verification code',
+    body: 'Verification code: 920483',
+    timestamp: now - 2000
+  };
+  const sendgridResult = rankCandidates([sendgridMail], { siteId: 'generic', origin: 'https://app.sendgrid.com', now });
+  assert.equal(sendgridResult.status, 'found');
+  assert.equal(sendgridResult.candidate.code, '920483');
+
+  assert.equal(rankCandidates([sendgridMail], { siteId: 'generic', origin: 'https://sendgrid.com.evil.test', now }).status, 'none');
+
+  const twilioMail = {
+    id: 'tw-1',
+    from: 'Twilio <no-reply@twilio.com>',
+    subject: 'Your Twilio verification code',
+    body: 'Verification code: 571036',
+    timestamp: now - 2000
+  };
+  const twilioResult = rankCandidates([twilioMail], { siteId: 'generic', origin: 'https://console.twilio.com', now });
+  assert.equal(twilioResult.status, 'found');
+  assert.equal(twilioResult.candidate.code, '571036');
+
+  assert.equal(rankCandidates([twilioMail], { siteId: 'generic', origin: 'https://twilio.com.evil.test', now }).status, 'none');
+});
