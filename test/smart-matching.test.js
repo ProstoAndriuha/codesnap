@@ -121,3 +121,22 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
 });
+
+test('Shopify preset links Shopify sign-in pages with Shopify mail but not lookalikes', () => {
+  const now = Date.now();
+  const shopifyMail = {
+    id: 'shop-1',
+    from: 'Shopify <noreply@mailer.shopify.com>',
+    subject: 'Your Shopify verification code',
+    body: 'Use this code to verify your email address: 418273',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://shopify.com', 'https://accounts.shopify.com', 'https://admin.shopify.com']) {
+    const result = rankCandidates([shopifyMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '418273', origin);
+  }
+  for (const origin of ['https://shopify.com.evil.test', 'https://shopify-login.test']) {
+    assert.equal(rankCandidates([shopifyMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+});
