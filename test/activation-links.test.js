@@ -131,3 +131,59 @@ test('background OPEN_LINK_POPUP opens validated HTTPS activation links on click
     Object.assign(globalThis, prior);
   }
 });
+
+test('extractActionLinks and rankCandidates find confirmation buttons nested inside email HTML tables alongside footer links', () => {
+  const html = `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0">
+            <tr>
+              <td>
+                <p>Thanks for signing up for Acme! Confirm your email address below.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" bgcolor="#2563eb">
+                      <a href="https://app.acme.example/verify?token=tbl_confirm_9876543210">Confirm email address</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <p>
+                  <a href="https://app.acme.example/unsubscribe?id=u42">Unsubscribe</a> |
+                  <a href="https://app.acme.example/privacy">Privacy Policy</a> |
+                  <a href="https://app.acme.example/">Acme Home</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  `;
+  const links = extractActionLinks({ html, body: '' }, siteIdentity('https://app.acme.example'));
+  assert.equal(links.length, 1);
+  assert.equal(links[0].url, 'https://app.acme.example/verify?token=tbl_confirm_9876543210');
+  assert.equal(links[0].label, 'Confirm email address');
+  assert.equal(links[0].domainRelated, true);
+
+  const ranked = rankCandidates(
+    [
+      {
+        id: 'table-mail-1',
+        from: 'Acme <no-reply@acme.example>',
+        subject: 'Confirm your email address',
+        body: 'Confirm email address',
+        html,
+        timestamp: Date.now() - 1000,
+      },
+    ],
+    { siteId: 'generic', origin: 'https://app.acme.example', siteContext: { prefer: 'link' }, now: Date.now() }
+  );
+  assert.equal(ranked.status, 'found');
+  assert.equal(ranked.candidate.kind, 'link');
+  assert.equal(ranked.candidate.link.url, 'https://app.acme.example/verify?token=tbl_confirm_9876543210');
+});
