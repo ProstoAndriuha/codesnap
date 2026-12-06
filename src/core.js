@@ -62,7 +62,12 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['ascendex.com'], mailDomains: ['ascendex.com', 'mail.ascendex.com'], aliases: ['ascendex'] },
   { siteDomains: ['poloniex.com'], mailDomains: ['poloniex.com', 'mail.poloniex.com'], aliases: ['poloniex'] },
   { siteDomains: ['deribit.com'], mailDomains: ['deribit.com', 'mail.deribit.com'], aliases: ['deribit'] },
+  { siteDomains: ['linear.app'], mailDomains: ['linear.app', 'mail.linear.app'], aliases: ['linear'] },
+  { siteDomains: ['sentry.io'], mailDomains: ['sentry.io', 'md.getsentry.com'], aliases: ['sentry'] },
+  { siteDomains: ['twilio.com', 'sendgrid.com'], mailDomains: ['twilio.com', 'sendgrid.com'], aliases: ['twilio', 'sendgrid'] },
+  { siteDomains: ['railway.app', 'render.com'], mailDomains: ['railway.app', 'render.com'], aliases: ['railway', 'render'] },
   { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] },
+  { siteDomains: ['shopify.com', 'accounts.shopify.com', 'admin.shopify.com'], mailDomains: ['shopify.com', 'accounts.shopify.com', 'mailer.shopify.com'], aliases: ['shopify'] },
   { siteDomains: ['netlify.com', 'app.netlify.com'], mailDomains: ['netlify.com', 'mail.netlify.com'], aliases: ['netlify'] }
 ]);
 
