@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – رموز البريد وروابط التفعيل"
+  },
+  "appDescription": {
+    "message": "اعثر على رموز التحقق وروابط التفعيل عبر Gmail وYandex وOutlook وYahoo وMail.ru وغيرها — 100% محليًا في متصفحك."
+  },
+  "tagline": {
+    "message": "رموز بريدك وروابط التفعيل، 100% محليًا."
+  },
+  "currentWebsite": {
+    "message": "الموقع الحالي"
+  },
+  "checkingPage": {
+    "message": "جارٍ فحص الصفحة…"
+  },
+  "lookingForField": {
+    "message": "جارٍ البحث عن حقل التحقق"
+  },
+  "lookingForCode": {
+    "message": "جارٍ البحث عن رمزك…"
+  },
+  "checkAgain": {
+    "message": "↻ افحص مجددًا"
+  },
+  "badgeChecking": {
+    "message": "جارٍ الفحص"
+  },
+  "badge2fa": {
+    "message": "تطبيق 2FA"
+  },
+  "badgeSms": {
+    "message": "رسالة نصية"
+  },
+  "badgeReady": {
+    "message": "رمز البريد جاهز"
+  },
+  "badgeLinkReady": {
+    "message": "رابط التفعيل"
+  },
+  "badgeFound": {
+    "message": "تم العثور على حقل الرمز"
+  },
+  "badgeManual": {
+    "message": "بحث يدوي"
+  },
+  "desc2fa": {
+    "message": "يحتاج هذا الحقل إلى رمز من تطبيق مصادقة."
+  },
+  "desc2faRecovery": {
+    "message": "يحتاج هذا الحقل إلى رمز احتياطي أو رمز استرداد."
+  },
+  "desc2faHardware": {
+    "message": "يحتاج هذا الحقل إلى مفتاح جهاز أو مفتاح مرور."
+  },
+  "descSms": {
+    "message": "يحتاج هذا الحقل إلى رمز رسالة نصية."
+  },
+  "descEmail": {
+    "message": "قد يظهر رمز بريد مطابق بجانب الحقل."
+  },
+  "descLinkPrompt": {
+    "message": "تم رصد صفحة رابط تأكيد. جارٍ البحث عن الرابط في بريدك…"
+  },
+  "descUnknown": {
+    "message": "تحقق من مصدر الرمز المطلوب قبل استخدام بريدك."
+  },
+  "descManual": {
+    "message": "لا يوجد حقل رمز بعد. ما زال بإمكانك البحث في بريدك عن رموز أو روابط تفعيل."
+  },
+  "tapToInsert": {
+    "message": "انقر للإدراج ↗"
+  },
+  "tapToCopy": {
+    "message": "انقر للنسخ ↗"
+  },
+  "tapToOpenLink": {
+    "message": "افتح رابط التأكيد ↗"
+  },
+  "copyLink": {
+    "message": "انسخ الرابط"
+  },
+  "linkOpened": {
+    "message": "تم فتح رابط التأكيد في تبويب جديد."
+  },
+  "codeInserted": {
+    "message": "تم إدراج الرمز. أكمل الإجراء في الموقع."
+  },
+  "codeCopied": {
+    "message": "تم نسخ الرمز. الصقه في الموقع."
+  },
+  "gmailAccounts": {
+    "message": "حسابات البريد"
+  },
+  "chooseAccount": {
+    "message": "اختر حساب البريد"
+  },
+  "mailProviderLabel": {
+    "message": "خدمة البريد"
+  },
+  "allAccounts": {
+    "message": "جميع الحسابات المتصلة"
+  },
+  "connectGmail": {
+    "message": "اربط البريد"
+  },
+  "removeSelected": {
+    "message": "أزل المحدد"
+  },
+  "connectPrompt": {
+    "message": "اربط Gmail أو افتح أي تبويب بريد ويب للعثور على الرموز والروابط."
+  },
+  "directMailPrivacy": {
+    "message": "100% محليًا في متصفحك. لا خوادم CodeSnap، ولا أدوات Python مساعدة، ولا إرسال أو حذف رسائل."
+  },
+  "privacyLink": {
+    "message": "الخصوصية"
+  },
+  "codesBesideFields": {
+    "message": "رموز بجانب الحقول"
+  },
+  "autoAppear": {
+    "message": "تظهر تلقائيًا. انقر على الرمز لإدراجه."
+  },
+  "proHeadline": {
+    "message": "OAuth مباشر لـ Gmail، 2FA غير محدود (>5)، وتعبئة مزدوجة وفحص السحب."
+  },
+  "proFeatAccounts": {
+    "message": "✓ حسابات بريد متعددة"
+  },
+  "proFeatBeside": {
+    "message": "✓ رموز وروابط بجانب الحقول"
+  },
+  "proFeatSpeed": {
+    "message": "✓ بحث نشط أسرع"
+  },
+  "proFeatMatch": {
+    "message": "✓ مطابقة مواقع ذكية"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% محلي وبدون إعلانات"
+  },
+  "proNote": {
+    "message": "تحقق Ed25519 دون اتصال — 100% محليًا في متصفحك، بلا خوادم."
+  },
+  "footerTrust": {
+    "message": "لا يرسل CodeSnap النماذج ولا يفتح الروابط تلقائيًا أبدًا."
+  },
+  "inlineChoose": {
+    "message": "اختر البريد الذي طلبته"
+  },
+  "inlineJustNow": {
+    "message": "الآن"
+  },
+  "settingsTitle": {
+    "message": "الإعدادات"
+  },
+  "inlineFill": {
+    "message": "تعبئة"
+  },
+  "inlineOpenLink": {
+    "message": "افتح الرابط"
+  },
+  "inlineOpenShort": {
+    "message": "رابط"
+  },
+  "detailedPopupDescription": {
+    "message": "اعرض الرمز والرابط والمرسل والحساب والوقت بجانب الحقل."
+  },
+  "inlineChooseShort": {
+    "message": "اختر"
+  },
+  "inlineMinutesAgo": {
+    "message": "قبل دقائق"
+  },
+  "inlineExpired": {
+    "message": "انتهت صلاحية الرمز. ابحث مجددًا."
+  },
+  "detailedPopupTitle": {
+    "message": "نافذة مفصلة"
+  },
+  "inlineFailed": {
+    "message": "تعذر الإدراج"
+  },
+  "inlineReview": {
+    "message": "تحقق من المرسل والموضوع قبل المتابعة"
+  },
+  "inlineLatest": {
+    "message": "الأحدث"
+  },
+  "localWebmailTitle": {
+    "message": "تبويبات بريد ويب محلية"
+  },
+  "localWebmailDescription": {
+    "message": "يقرأ الرموز الحديثة وروابط التفعيل محليًا من تبويبات Yandex وOutlook وYahoo وMail.ru وProton وiCloud وZoho وRambler وFastmail وAOL وGMX المفتوحة، بدون كلمات مرور."
+  },
+  "localApiOptional": {
+    "message": "واجهة برمجة محلية مباشرة (لا حاجة لتبويب مفتوح، اختياري)"
+  },
+  "fastmailTokenLabel": {
+    "message": "رمز API الخاص بـ Fastmail (JMAP، للقراءة فقط)"
+  },
+  "outlookClientIdLabel": {
+    "message": "معرف تطبيق Microsoft (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "اربط الواجهة المحلية"
+  },
+  "cmdFillCode": {
+    "message": "ابحث عن رمز التحقق وأدرجه"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: ابحث عن رمز التحقق وأدرجه"
+  },
+  "totpTitle": {
+    "message": "مصادق 2FA"
+  },
+  "totpAddToggle": {
+    "message": "+ أضف مفتاح 2FA"
+  },
+  "totpScanPage": {
+    "message": "امسح رمز QR / المفتاح في الصفحة"
+  },
+  "totpInputLabel": {
+    "message": "سر Base32 أو رابط otpauth://"
+  },
+  "totpIssuerLabel": {
+    "message": "اسم الخدمة / الموقع"
+  },
+  "totpSave": {
+    "message": "احفظ 2FA محليًا"
+  },
+  "dualFillAction": {
+    "message": "⚡ أدخل الرمزين معًا (البريد + 2FA)"
+  },
+  "dualInserted": {
+    "message": "تم إدراج رمز البريد ورمز 2FA معًا."
+  },
+  "autoClearTitle": {
+    "message": "مسح الحافظة تلقائيًا"
+  },
+  "autoClearDescription": {
+    "message": "امسح رموز التحقق المنسوخة من الحافظة بعد 45 ثانية."
+  },
+  "muteThisSite": {
+    "message": "أخفِ الشريحة في هذا الموقع"
+  },
+  "unmuteThisSite": {
+    "message": "فعّل الشريحة في هذا الموقع"
+  },
+  "muteSiteInline": {
+    "message": "أخفِ في هذا الموقع"
+  },
+  "inlineExpiredShort": {
+    "message": "منتهي"
+  },
+  "withdrawCheckTitle": {
+    "message": "فحص تفاصيل السحب"
+  },
+  "withdrawCheckDescription": {
+    "message": "اعرض المبلغ وعنوان المحفظة من رسائل السحب بجانب الرمز للحماية من التلاعب بالعناوين."
+  }
+}
