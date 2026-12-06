@@ -93,7 +93,24 @@ globalThis.CodeSnapWebmail = (() => {
       rowSnippet: [],
       rowTime: ['[data-testid="item-date-simple"]', 'time'],
       rowUnread: '[data-testid*="unread"], .unread'
-    }
+    },
+    // GMX / Mail.com (3c interface): row shapes from public filter-list evidence
+    // (AdGuard/EasyList rules for the live DOM). MessageListRow is inferred from
+    // the observed siblings MessageListAdRow / MessageListSpecialRow — please
+    // confirm against the live DOM before merging.
+    gmx: {
+      account: ['[aria-label*="@"]', '[title*="@"]'],
+      subject: ['h1', 'h2'],
+      sender: ['[email]', '[data-email]', '[title*="@"]'],
+      time: ['time'],
+      body: ['[role="main"] article', '[role="main"] [data-message-id]', '[role="main"]'],
+      rows: ['tr[data-component="MessageListRow"]', 'list-inbox-item'],
+      rowSender: ['[title*="@"]', 'span'],
+      rowSubject: ['a', 'span'],
+      rowSnippet: [],
+      rowTime: ['time'],
+      rowUnread: '[aria-label*="Unread" i], [aria-label*="Ungelesen" i], [data-unread="true"]'
+    },
   };
 
   function detectProvider(hostname, pathname = '/') {
