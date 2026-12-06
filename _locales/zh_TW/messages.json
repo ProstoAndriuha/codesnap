@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – 電子郵件驗證碼與啟用連結"
+  },
+  "appDescription": {
+    "message": "在 Gmail、Yandex、Outlook、Yahoo、Mail.ru 等信箱中找到驗證碼與啟用連結 — 100% 在本機瀏覽器內完成。"
+  },
+  "tagline": {
+    "message": "您的電子郵件驗證碼與啟用連結，100% 本機處理。"
+  },
+  "currentWebsite": {
+    "message": "目前網站"
+  },
+  "checkingPage": {
+    "message": "正在檢查頁面…"
+  },
+  "lookingForField": {
+    "message": "正在尋找驗證欄位"
+  },
+  "lookingForCode": {
+    "message": "正在尋找您的驗證碼…"
+  },
+  "checkAgain": {
+    "message": "↻ 再檢查一次"
+  },
+  "badgeChecking": {
+    "message": "檢查中"
+  },
+  "badge2fa": {
+    "message": "2FA 應用程式"
+  },
+  "badgeSms": {
+    "message": "簡訊"
+  },
+  "badgeReady": {
+    "message": "郵件驗證碼已就緒"
+  },
+  "badgeLinkReady": {
+    "message": "啟用連結"
+  },
+  "badgeFound": {
+    "message": "已找到驗證碼欄位"
+  },
+  "badgeManual": {
+    "message": "手動搜尋"
+  },
+  "desc2fa": {
+    "message": "此欄位需要驗證器應用程式的驗證碼。"
+  },
+  "desc2faRecovery": {
+    "message": "此欄位需要備用或復原驗證碼。"
+  },
+  "desc2faHardware": {
+    "message": "此欄位需要硬體金鑰或通行金鑰。"
+  },
+  "descSms": {
+    "message": "此欄位需要簡訊驗證碼。"
+  },
+  "descEmail": {
+    "message": "相符的郵件驗證碼可能會出現在欄位旁。"
+  },
+  "descLinkPrompt": {
+    "message": "偵測到確認連結頁面。正在您的郵件中尋找連結…"
+  },
+  "descUnknown": {
+    "message": "使用您的郵件前，請先確認所需的驗證碼來源。"
+  },
+  "descManual": {
+    "message": "還沒有驗證碼欄位。您仍可在郵件中搜尋驗證碼或啟用連結。"
+  },
+  "tapToInsert": {
+    "message": "點擊以插入 ↗"
+  },
+  "tapToCopy": {
+    "message": "點擊以複製 ↗"
+  },
+  "tapToOpenLink": {
+    "message": "開啟確認連結 ↗"
+  },
+  "copyLink": {
+    "message": "複製連結"
+  },
+  "linkOpened": {
+    "message": "確認連結已在新分頁開啟。"
+  },
+  "codeInserted": {
+    "message": "驗證碼已插入。請在網站上完成操作。"
+  },
+  "codeCopied": {
+    "message": "驗證碼已複製。請貼到網站中。"
+  },
+  "gmailAccounts": {
+    "message": "郵件帳戶"
+  },
+  "chooseAccount": {
+    "message": "選擇郵件帳戶"
+  },
+  "mailProviderLabel": {
+    "message": "郵件服務"
+  },
+  "allAccounts": {
+    "message": "所有已連線的帳戶"
+  },
+  "connectGmail": {
+    "message": "連線郵件"
+  },
+  "removeSelected": {
+    "message": "移除所選項目"
+  },
+  "connectPrompt": {
+    "message": "連線 Gmail 或開啟任何網頁信箱分頁，即可找到驗證碼與連結。"
+  },
+  "directMailPrivacy": {
+    "message": "100% 在本機瀏覽器內處理。沒有 CodeSnap 伺服器、沒有 Python 輔助程式、不會傳送或刪除郵件。"
+  },
+  "privacyLink": {
+    "message": "隱私權"
+  },
+  "codesBesideFields": {
+    "message": "欄位旁的驗證碼"
+  },
+  "autoAppear": {
+    "message": "自動出現。點擊驗證碼即可插入。"
+  },
+  "proHeadline": {
+    "message": "直接 Gmail OAuth、無限 2FA（超過 5 個）、雙重填入與提領檢查。"
+  },
+  "proFeatAccounts": {
+    "message": "✓ 多個郵件帳戶"
+  },
+  "proFeatBeside": {
+    "message": "✓ 欄位旁的驗證碼與連結"
+  },
+  "proFeatSpeed": {
+    "message": "✓ 更快的即時搜尋"
+  },
+  "proFeatMatch": {
+    "message": "✓ 智慧網站比對"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% 本機且無廣告"
+  },
+  "proNote": {
+    "message": "離線 Ed25519 驗證 — 100% 在本機瀏覽器內完成，零伺服器。"
+  },
+  "footerTrust": {
+    "message": "CodeSnap 絕不會自動提交表單或開啟連結。"
+  },
+  "inlineChoose": {
+    "message": "選擇您要求的那封郵件"
+  },
+  "inlineJustNow": {
+    "message": "剛剛"
+  },
+  "settingsTitle": {
+    "message": "設定"
+  },
+  "inlineFill": {
+    "message": "填入"
+  },
+  "inlineOpenLink": {
+    "message": "開啟連結"
+  },
+  "inlineOpenShort": {
+    "message": "連結"
+  },
+  "detailedPopupDescription": {
+    "message": "在欄位旁顯示驗證碼、連結、寄件者、帳戶與時間。"
+  },
+  "inlineChooseShort": {
+    "message": "選擇"
+  },
+  "inlineMinutesAgo": {
+    "message": "分鐘前"
+  },
+  "inlineExpired": {
+    "message": "驗證碼已過期。請重新搜尋。"
+  },
+  "detailedPopupTitle": {
+    "message": "詳細彈出視窗"
+  },
+  "inlineFailed": {
+    "message": "無法插入"
+  },
+  "inlineReview": {
+    "message": "繼續前請先確認寄件者與主旨"
+  },
+  "inlineLatest": {
+    "message": "最新"
+  },
+  "localWebmailTitle": {
+    "message": "本機網頁信箱分頁"
+  },
+  "localWebmailDescription": {
+    "message": "從已開啟的 Yandex、Outlook、Yahoo、Mail.ru、Proton、iCloud、Zoho、Rambler、Fastmail、AOL 與 GMX 分頁在本機讀取最近的驗證碼與啟用連結，無需密碼。"
+  },
+  "localApiOptional": {
+    "message": "直接本機 API（無需開啟分頁，選用）"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API 權杖（JMAP，唯讀）"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft 應用程式用戶端 ID（OAuth PKCE）"
+  },
+  "connectLocalApi": {
+    "message": "連線本機 API"
+  },
+  "cmdFillCode": {
+    "message": "尋找並插入驗證碼"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap：尋找並插入驗證碼"
+  },
+  "totpTitle": {
+    "message": "2FA 驗證器"
+  },
+  "totpAddToggle": {
+    "message": "+ 新增 2FA 金鑰"
+  },
+  "totpScanPage": {
+    "message": "掃描頁面上的 QR / 金鑰"
+  },
+  "totpInputLabel": {
+    "message": "Base32 密鑰或 otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "服務 / 網站名稱"
+  },
+  "totpSave": {
+    "message": "在本機儲存 2FA"
+  },
+  "dualFillAction": {
+    "message": "⚡ 同時插入兩個驗證碼（電子郵件 + 2FA）"
+  },
+  "dualInserted": {
+    "message": "電子郵件與 2FA 驗證碼皆已插入。"
+  },
+  "autoClearTitle": {
+    "message": "自動清除剪貼簿"
+  },
+  "autoClearDescription": {
+    "message": "在 45 秒後清除剪貼簿中已複製的驗證碼。"
+  },
+  "muteThisSite": {
+    "message": "在此網站隱藏晶片"
+  },
+  "unmuteThisSite": {
+    "message": "在此網站啟用晶片"
+  },
+  "muteSiteInline": {
+    "message": "在此網站隱藏"
+  },
+  "inlineExpiredShort": {
+    "message": "已過期"
+  },
+  "withdrawCheckTitle": {
+    "message": "提領明細檢查"
+  },
+  "withdrawCheckDescription": {
+    "message": "在驗證碼旁顯示提領郵件中的金額與錢包地址，防止地址遭竄改。"
+  }
+}
