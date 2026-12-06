@@ -40,6 +40,67 @@ Pick any [`good first issue`](https://github.com/ProstoAndriuha/codesnap/labels/
 
 ---
 
+## How to Update Webmail Selectors
+
+Most webmail contributions fix or extend the `SELECTORS` profiles in `src/webmail.js`. This guide covers the whole loop: finding a stable selector, wiring it in, and proving it with a fixture.
+
+### 1. Finding stable selectors in DevTools
+
+Webmail UIs change often, and their generated class names (for example Outlook's `.OZZZK`, `.lDdSm`) are re-rolled on every deployment. Prefer stable attributes, in this order:
+
+1. `data-testid` / `data-test-id` attributes (Yandex, Outlook and Yahoo expose many).
+2. `role` and `aria-*` attributes (`role="option"`, `aria-label`, `aria-level`).
+3. `id` attributes (less common, but stable when present).
+
+Avoid bare class names and tag-position selectors like `span` alone. In DevTools: right-click the element → **Inspect**, then try the candidate in the Console:
+
+```js
+document.querySelectorAll('[data-testid="MessageSubject"]')
+```
+
+Each entry in a `SELECTORS` field is an array tried **in order**; the first element found wins. Put the most precise, stable selector first and progressively looser fallbacks after it. Check the page in a private window and, if you can, another UI language: localized `aria-label` text (for example Outlook's `"Message body"` vs `"Текст сообщения"`) breaks for other languages, so attribute *values* that are localized are not stable either.
+
+### 2. What each `SELECTORS` field means
+
+A profile is a set of selector arrays for one provider. `rows`/`row*` describe the message **list**; the rest describe the **open message**.
+
+| Field | What it selects | Notes |
+| :--- | :--- | :--- |
+| `account` | The signed-in account element (email in an `aria-label` or `title`) | The email is extracted with `extractEmailAddress()` |
+| `subject` | The open message's subject heading | Fallback `h1`, `h2` |
+| `sender` | The open message's sender element | Fallback `[email]`, `[data-email]`, `[title*="@"]` |
+| `time` | The open message's timestamp | Fed to `parseRelativeTimestamp()` |
+| `body` | The open message body container(s) | First selector with matches wins; at most 4 bodies are read |
+| `rows` | Message-list row elements | First selector with matches wins; at most 25 rows are scanned |
+| `rowSender` / `rowSubject` / `rowSnippet` / `rowTime` | Per-row sender / subject / preview / time | Fallbacks: `[email]`/`[title*="@"]`/`span`, `[role="link"]`/`a`/`span`, none, `time` |
+| `rowUnread` | A single selector **string** (may be comma-separated) marking an unread row | Matched against the row and its children |
+
+When a provider has no profile at all — or a field is missing from one — the code falls back to these generic selectors: `account` `[aria-label*="@"]`/`[title*="@"]`, `subject` `h1`/`h2`, `sender` `[email]`/`[data-email]`/`[title*="@"]`, `time` `time`, `body` `[role="main"] article`/`[role="main"] [data-message-id]`/`[role="main"]`, `rows` `[role="row"]`/`[role="listitem"]`, `rowTime` `time`. Unread rows also fall back to an `unread`/`непрочитан` check on the row's `aria-label`.
+
+### 3. Sanitizing a DOM snippet into a test fixture
+
+Fixtures for `test/webmail.test.js` are small jsdom HTML strings. When you copy real markup out of DevTools (right-click the subtree → **Copy → Copy outerHTML**):
+
+1. Keep only the smallest subtree that contains the target elements (subject, body, rows).
+2. Replace real addresses and codes with placeholders: `someone@example.com`, `483921`.
+3. Remove `<script>`, `<style>`, `<svg>` payloads, `data:` URIs and inline event handlers (`onclick`, …).
+4. Keep only the attributes your selectors match on; strip `style`, `class` noise and deep wrapper `<div>`s.
+5. Add the fixture as a test case in `test/webmail.test.js` that asserts the extracted `from`/`subject`/`body`/`timestamp`.
+
+### 4. Testing your change
+
+```bash
+# Iterate on the fixture
+node --test test/webmail.test.js
+
+# Full verification before opening a PR
+npm run lint && npm test && npm run build
+```
+
+Manual check: `npm run build`, then `chrome://extensions` → **Developer mode** → **Load unpacked** → the `dist/` folder (the repo root works too and keeps the same extension ID). Open your webmail tab and press **`Alt+Shift+V`** (or right-click → CodeSnap) to fill the latest code found in the open tab.
+
+---
+
 ## Security & Architecture Rules
 
 To keep CodeSnap safe for Chrome Web Store and Firefox Add-ons:

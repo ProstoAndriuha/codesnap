@@ -24,6 +24,7 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['discord.com', 'discordapp.com'], mailDomains: ['discord.com', 'discordapp.com'], aliases: ['discord'] },
   { siteDomains: ['github.com'], mailDomains: ['github.com'], aliases: ['github'] },
   { siteDomains: ['gitlab.com'], mailDomains: ['gitlab.com', 'mg.gitlab.com'], aliases: ['gitlab'] },
+  { siteDomains: ['atlassian.com', 'id.atlassian.com', 'atlassian.net', 'bitbucket.org'], mailDomains: ['atlassian.com', 'id.atlassian.com', 'am.atlassian.com', 'bitbucket.org'], aliases: ['atlassian', 'jira', 'bitbucket', 'confluence'] },
   { siteDomains: ['linkedin.com'], mailDomains: ['linkedin.com', 'e.linkedin.com'], aliases: ['linkedin'] },
   { siteDomains: ['paypal.com'], mailDomains: ['paypal.com', 'e.paypal.com', 'mail.paypal.com'], aliases: ['paypal'] },
   { siteDomains: ['stripe.com', 'link.com'], mailDomains: ['stripe.com', 'link.com'], aliases: ['stripe', 'link'] },
