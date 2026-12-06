@@ -65,6 +65,7 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['linear.app'], mailDomains: ['linear.app', 'mail.linear.app'], aliases: ['linear'] },
   { siteDomains: ['sentry.io'], mailDomains: ['sentry.io', 'md.getsentry.com'], aliases: ['sentry'] },
   { siteDomains: ['twilio.com', 'sendgrid.com'], mailDomains: ['twilio.com', 'sendgrid.com'], aliases: ['twilio', 'sendgrid'] },
+  { siteDomains: ['railway.app', 'render.com'], mailDomains: ['railway.app', 'render.com'], aliases: ['railway', 'render'] },
   { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] }
 ]);
 
