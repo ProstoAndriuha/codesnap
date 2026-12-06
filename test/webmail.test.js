@@ -269,3 +269,42 @@ test('CodeSnapWebmail activates on iCloud Mail after SPA navigation from icloud.
     dom.window.close();
   }
 });
+
+test('CodeSnapWebmail reads AOL Mail messages and surfaces unread row hints', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <div data-test-id="account-menu-email">user@aol.com</div>
+    <h1 data-test-id="message-group-subject">GitHub verification code</h1>
+    <span data-test-id="message-from">noreply@github.com</span>
+    <span data-test-id="message-date">2 min ago</span>
+    <div data-test-id="message-view-body-content">Your GitHub code is 849201. <a href="https://github.com/verify?token=abc123456789">Verify</a></div>
+    <div data-test-id="message-list-item">
+      <span data-test-id="senders-span">GitHub</span>
+      <span data-test-id="message-subject">GitHub verification code</span>
+      <span data-test-id="snippet">Your code is 849201</span>
+      <span data-test-id="time">yesterday</span>
+      <span data-test-id="unread-indicator"></span>
+    </div>
+    <div data-test-id="message-list-item">
+      <span data-test-id="senders-span">GitHub</span>
+      <span data-test-id="message-subject">GitHub verification code</span>
+      <span data-test-id="snippet">Your code is 849201</span>
+      <span data-test-id="time">2 min ago</span>
+      <span data-test-id="unread-indicator"></span>
+    </div>
+  `, 'https://mail.aol.com/d/folders/1');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'mail.aol.com', now);
+    assert.equal(scan.provider, 'aol');
+    assert.equal(scan.accountEmail, 'user@aol.com');
+    assert.equal(scan.messages.length, 2);
+    assert.equal(scan.messages[0].subject, 'GitHub verification code');
+    assert.equal(scan.messages[0].from, 'noreply@github.com');
+    assert.match(scan.messages[0].body, /849201/);
+    assert.equal(scan.messages[0].links[0].url, 'https://github.com/verify?token=abc123456789');
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, 'GitHub verification code');
+  } finally {
+    dom.window.close();
+  }
+});
