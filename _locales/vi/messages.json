@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – Mã Email & Liên kết Kích hoạt"
+  },
+  "appDescription": {
+    "message": "Tìm mã xác minh và liên kết kích hoạt trên Gmail, Yandex, Outlook, Yahoo, Mail.ru và nhiều nữa — 100% cục bộ trong trình duyệt."
+  },
+  "tagline": {
+    "message": "Mã email & liên kết kích hoạt của bạn, 100% cục bộ."
+  },
+  "currentWebsite": {
+    "message": "TRANG WEB HIỆN TẠI"
+  },
+  "checkingPage": {
+    "message": "Đang kiểm tra trang…"
+  },
+  "lookingForField": {
+    "message": "Đang tìm trường xác minh"
+  },
+  "lookingForCode": {
+    "message": "Đang tìm mã của bạn…"
+  },
+  "checkAgain": {
+    "message": "↻ Kiểm tra lại"
+  },
+  "badgeChecking": {
+    "message": "Đang kiểm tra"
+  },
+  "badge2fa": {
+    "message": "Ứng dụng 2FA"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "Mã email sẵn sàng"
+  },
+  "badgeLinkReady": {
+    "message": "Liên kết kích hoạt"
+  },
+  "badgeFound": {
+    "message": "Đã tìm thấy trường mã"
+  },
+  "badgeManual": {
+    "message": "Tìm kiếm thủ công"
+  },
+  "desc2fa": {
+    "message": "Trường này cần mã từ ứng dụng xác thực."
+  },
+  "desc2faRecovery": {
+    "message": "Trường này cần mã dự phòng hoặc mã khôi phục."
+  },
+  "desc2faHardware": {
+    "message": "Trường này cần khóa phần cứng hoặc passkey."
+  },
+  "descSms": {
+    "message": "Trường này cần mã tin nhắn văn bản."
+  },
+  "descEmail": {
+    "message": "Mã email khớp có thể xuất hiện bên cạnh trường."
+  },
+  "descLinkPrompt": {
+    "message": "Đã phát hiện trang liên kết xác nhận. Đang tìm liên kết trong thư của bạn…"
+  },
+  "descUnknown": {
+    "message": "Kiểm tra nguồn mã được yêu cầu trước khi dùng thư của bạn."
+  },
+  "descManual": {
+    "message": "Chưa có trường mã. Bạn vẫn có thể tìm mã hoặc liên kết kích hoạt trong thư của mình."
+  },
+  "tapToInsert": {
+    "message": "Chạm để chèn ↗"
+  },
+  "tapToCopy": {
+    "message": "Chạm để sao chép ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Mở liên kết xác nhận ↗"
+  },
+  "copyLink": {
+    "message": "Sao chép liên kết"
+  },
+  "linkOpened": {
+    "message": "Liên kết xác nhận đã mở trong tab mới."
+  },
+  "codeInserted": {
+    "message": "Đã chèn mã. Hoàn tất trên trang web."
+  },
+  "codeCopied": {
+    "message": "Đã sao chép mã. Dán vào trang web."
+  },
+  "gmailAccounts": {
+    "message": "Tài khoản thư"
+  },
+  "chooseAccount": {
+    "message": "Chọn tài khoản thư"
+  },
+  "mailProviderLabel": {
+    "message": "Dịch vụ thư"
+  },
+  "allAccounts": {
+    "message": "Tất cả tài khoản đã kết nối"
+  },
+  "connectGmail": {
+    "message": "Kết nối thư"
+  },
+  "removeSelected": {
+    "message": "Xóa mục đã chọn"
+  },
+  "connectPrompt": {
+    "message": "Kết nối Gmail hoặc mở bất kỳ tab webmail nào để tìm mã và liên kết."
+  },
+  "directMailPrivacy": {
+    "message": "100% cục bộ trong trình duyệt của bạn. Không có máy chủ CodeSnap, không có trình trợ giúp Python, không gửi hay xóa email."
+  },
+  "privacyLink": {
+    "message": "Quyền riêng tư"
+  },
+  "codesBesideFields": {
+    "message": "Mã bên cạnh các trường"
+  },
+  "autoAppear": {
+    "message": "Tự động xuất hiện. Chạm vào mã để chèn."
+  },
+  "proHeadline": {
+    "message": "OAuth Gmail trực tiếp, 2FA không giới hạn (>5), Dual Fill & Kiểm tra Rút tiền."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Nhiều tài khoản thư"
+  },
+  "proFeatBeside": {
+    "message": "✓ Mã & liên kết bên cạnh các trường"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Tìm kiếm chủ động nhanh hơn"
+  },
+  "proFeatMatch": {
+    "message": "✓ Ghép trang thông minh"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% cục bộ & không quảng cáo"
+  },
+  "proNote": {
+    "message": "Xác minh Ed25519 ngoại tuyến — 100% cục bộ trong trình duyệt của bạn, không máy chủ."
+  },
+  "footerTrust": {
+    "message": "CodeSnap không bao giờ tự gửi biểu mẫu hay mở liên kết."
+  },
+  "inlineChoose": {
+    "message": "Chọn email bạn đã yêu cầu"
+  },
+  "inlineJustNow": {
+    "message": "vừa xong"
+  },
+  "settingsTitle": {
+    "message": "Cài đặt"
+  },
+  "inlineFill": {
+    "message": "Điền"
+  },
+  "inlineOpenLink": {
+    "message": "Mở liên kết"
+  },
+  "inlineOpenShort": {
+    "message": "Liên kết"
+  },
+  "detailedPopupDescription": {
+    "message": "Hiển thị mã, liên kết, người gửi, tài khoản và thời gian bên cạnh trường."
+  },
+  "inlineChooseShort": {
+    "message": "Chọn"
+  },
+  "inlineMinutesAgo": {
+    "message": "phút trước"
+  },
+  "inlineExpired": {
+    "message": "Mã đã hết hạn. Tìm lại."
+  },
+  "detailedPopupTitle": {
+    "message": "Cửa sổ chi tiết"
+  },
+  "inlineFailed": {
+    "message": "Không thể chèn"
+  },
+  "inlineReview": {
+    "message": "Kiểm tra người gửi và tiêu đề trước khi tiếp tục"
+  },
+  "inlineLatest": {
+    "message": "MỚI NHẤT"
+  },
+  "localWebmailTitle": {
+    "message": "Tab webmail cục bộ"
+  },
+  "localWebmailDescription": {
+    "message": "Đọc mã gần đây và liên kết kích hoạt cục bộ từ các tab Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL và GMX đang mở, không cần mật khẩu."
+  },
+  "localApiOptional": {
+    "message": "API cục bộ trực tiếp (không cần tab mở, tùy chọn)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Token API Fastmail (JMAP, chỉ đọc)"
+  },
+  "outlookClientIdLabel": {
+    "message": "ID ứng dụng khách Microsoft (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Kết nối API cục bộ"
+  },
+  "cmdFillCode": {
+    "message": "Tìm và chèn mã xác minh"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: Tìm & chèn mã xác minh"
+  },
+  "totpTitle": {
+    "message": "Trình xác thực 2FA"
+  },
+  "totpAddToggle": {
+    "message": "+ Thêm khóa 2FA"
+  },
+  "totpScanPage": {
+    "message": "Quét QR / khóa trên trang"
+  },
+  "totpInputLabel": {
+    "message": "Bí mật Base32 hoặc URI otpauth://"
+  },
+  "totpIssuerLabel": {
+    "message": "Tên dịch vụ / trang web"
+  },
+  "totpSave": {
+    "message": "Lưu 2FA cục bộ"
+  },
+  "dualFillAction": {
+    "message": "⚡ Chèn cả hai mã (Email + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Đã chèn cả mã Email và 2FA."
+  },
+  "autoClearTitle": {
+    "message": "Tự động xóa bảng nhớ tạm"
+  },
+  "autoClearDescription": {
+    "message": "Xóa mã xác minh đã sao chép khỏi bảng nhớ tạm sau 45 giây."
+  },
+  "muteThisSite": {
+    "message": "Ẩn chip trên trang này"
+  },
+  "unmuteThisSite": {
+    "message": "Bật chip trên trang này"
+  },
+  "muteSiteInline": {
+    "message": "Ẩn trên trang này"
+  },
+  "inlineExpiredShort": {
+    "message": "Hết hạn"
+  },
+  "withdrawCheckTitle": {
+    "message": "Kiểm tra chi tiết rút tiền"
+  },
+  "withdrawCheckDescription": {
+    "message": "Hiển thị số tiền và địa chỉ ví từ email rút tiền bên cạnh mã để chống giả mạo địa chỉ."
+  }
+}
