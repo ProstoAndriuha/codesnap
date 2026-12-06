@@ -121,3 +121,22 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
 });
+
+test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mail but not lookalikes', () => {
+  const now = Date.now();
+  const digitaloceanMail = {
+    id: 'do-1',
+    from: 'DigitalOcean <noreply@email.digitalocean.com>',
+    subject: 'Your DigitalOcean verification code',
+    body: 'Verification code: 839201',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://digitalocean.com', 'https://cloud.digitalocean.com']) {
+    const result = rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '839201', origin);
+  }
+  for (const origin of ['https://digitalocean.com.evil.test', 'https://digitalocean-cloud.test']) {
+    assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+});
