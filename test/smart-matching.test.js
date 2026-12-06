@@ -90,6 +90,23 @@ test('ecosystem and DKIM/Reply-To/body-domain attribution connect cross-domain m
   assert.equal(rankCandidates([subjectBrandOnly], { siteId: 'generic', origin: 'https://acmeportal.com.evil.test', now }).status, 'none');
 });
 
+test('Linear ecosystem preset matches verification mail from mail.linear.app and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const linearMail = {
+    id: 'lin-1',
+    from: 'Linear <no-reply@mail.linear.app>',
+    subject: 'Your Linear verification code',
+    body: 'Verification code: 129483',
+    timestamp: now - 2000
+  };
+  const linearResult = rankCandidates([linearMail], { siteId: 'generic', origin: 'https://linear.app', now });
+  assert.equal(linearResult.status, 'found');
+  assert.equal(linearResult.candidate.code, '129483');
+
+  assert.equal(rankCandidates([linearMail], { siteId: 'generic', origin: 'https://linear.app.evil.test', now }).status, 'none');
+});
+
 test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with Atlassian mail but not lookalikes', () => {
   const now = Date.now();
   const atlassianMail = {

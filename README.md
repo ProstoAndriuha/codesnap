@@ -18,6 +18,19 @@ Version 1.4.1. Requires Chrome 137 or newer. Zero backend servers, zero Python, 
 
 [Website](https://codesnap.fundingbotsecret.pp.ua/) · [Privacy](https://codesnap.fundingbotsecret.pp.ua/privacy.html) · [Support](https://codesnap.fundingbotsecret.pp.ua/support.html) · [Releases](https://github.com/ProstoAndriuha/codesnap/releases)
 
+### Supported 2FA Import / Export Formats
+
+| Format | Import | Export |
+|--------|:------:|:------:|
+| Authenticator `.txt` (otpauth) | ✅ | ✅ |
+| Authenticator `.json` | ✅ | ✅ |
+| `.2fas` (2FAS) | ✅ | — |
+| Aegis (`.json` / plain) | ✅ | — |
+| Bitwarden | ✅ | — |
+| Google Authenticator (`otpauth-migration://`) | ✅ | — |
+| CSV | ✅ | — |
+| QR code (PNG / SVG) | ✅ (scan) | ✅ (SVG) |
+
 ## Install / update
 
 Extract `CodeSnap-Chrome.zip` into a stable folder and load unpacked in `chrome://extensions` with Developer mode enabled. Updates replace files in that same folder; click Reload. The existing manifest key and Google client IDs are preserved.
