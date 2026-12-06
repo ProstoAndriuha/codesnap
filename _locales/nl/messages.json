@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – E-mailcodes en activatielinks"
+  },
+  "appDescription": {
+    "message": "Vind verificatiecodes en activatielinks in Gmail, Yandex, Outlook, Yahoo, Mail.ru en meer — 100% lokaal in je browser."
+  },
+  "tagline": {
+    "message": "Je e-mailcodes en activatielinks, 100% lokaal."
+  },
+  "currentWebsite": {
+    "message": "HUIDIGE WEBSITE"
+  },
+  "checkingPage": {
+    "message": "Pagina controleren…"
+  },
+  "lookingForField": {
+    "message": "Op zoek naar een verificatieveld"
+  },
+  "lookingForCode": {
+    "message": "Op zoek naar je code…"
+  },
+  "checkAgain": {
+    "message": "↻ Opnieuw controleren"
+  },
+  "badgeChecking": {
+    "message": "Controleren"
+  },
+  "badge2fa": {
+    "message": "2FA-app"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "E-mailcode klaar"
+  },
+  "badgeLinkReady": {
+    "message": "Activatielink"
+  },
+  "badgeFound": {
+    "message": "Codeveld gevonden"
+  },
+  "badgeManual": {
+    "message": "Handmatig zoeken"
+  },
+  "desc2fa": {
+    "message": "Dit veld heeft een code van een authenticator-app nodig."
+  },
+  "desc2faRecovery": {
+    "message": "Dit veld heeft een back-up- of herstelcode nodig."
+  },
+  "desc2faHardware": {
+    "message": "Dit veld heeft een hardwaresleutel of passkey nodig."
+  },
+  "descSms": {
+    "message": "Dit veld heeft een sms-code nodig."
+  },
+  "descEmail": {
+    "message": "Een bijpassende e-mailcode kan naast het veld verschijnen."
+  },
+  "descLinkPrompt": {
+    "message": "Bevestigingslinkpagina gedetecteerd. Op zoek naar de link in je e-mail…"
+  },
+  "descUnknown": {
+    "message": "Controleer de gevraagde codebron voordat je je e-mail gebruikt."
+  },
+  "descManual": {
+    "message": "Nog geen codeveld. Je kunt nog steeds in je e-mail zoeken naar codes of activatielinks."
+  },
+  "tapToInsert": {
+    "message": "Tik om in te voegen ↗"
+  },
+  "tapToCopy": {
+    "message": "Tik om te kopiëren ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Open bevestigingslink ↗"
+  },
+  "copyLink": {
+    "message": "Link kopiëren"
+  },
+  "linkOpened": {
+    "message": "Bevestigingslink geopend in een nieuw tabblad."
+  },
+  "codeInserted": {
+    "message": "Code ingevoegd. Rond af op de website."
+  },
+  "codeCopied": {
+    "message": "Code gekopieerd. Plak hem in de website."
+  },
+  "gmailAccounts": {
+    "message": "E-mailaccounts"
+  },
+  "chooseAccount": {
+    "message": "Kies e-mailaccount"
+  },
+  "mailProviderLabel": {
+    "message": "E-maildienst"
+  },
+  "allAccounts": {
+    "message": "Alle verbonden accounts"
+  },
+  "connectGmail": {
+    "message": "E-mail verbinden"
+  },
+  "removeSelected": {
+    "message": "Selectie verwijderen"
+  },
+  "connectPrompt": {
+    "message": "Verbind Gmail of open een webmail-tabblad om codes en links te vinden."
+  },
+  "directMailPrivacy": {
+    "message": "100% lokaal in je browser. Geen CodeSnap-servers, geen Python-helpers, geen e-mails verzenden of verwijderen."
+  },
+  "privacyLink": {
+    "message": "Privacy"
+  },
+  "codesBesideFields": {
+    "message": "Codes naast velden"
+  },
+  "autoAppear": {
+    "message": "Verschijnen automatisch. Tik op de code om hem in te voegen."
+  },
+  "proHeadline": {
+    "message": "Directe Gmail OAuth, onbeperkte 2FA (>5), Dual Fill en opnamecontrole."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Meerdere e-mailaccounts"
+  },
+  "proFeatBeside": {
+    "message": "✓ Codes en links naast velden"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Sneller actief zoeken"
+  },
+  "proFeatMatch": {
+    "message": "✓ Slimme sitekoppeling"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% lokaal en advertentievrij"
+  },
+  "proNote": {
+    "message": "Offline Ed25519-verificatie — 100% lokaal in je browser, nul servers."
+  },
+  "footerTrust": {
+    "message": "CodeSnap verstuurt nooit formulieren en opent nooit automatisch links."
+  },
+  "inlineChoose": {
+    "message": "Kies de e-mail die je hebt aangevraagd"
+  },
+  "inlineJustNow": {
+    "message": "zojuist"
+  },
+  "settingsTitle": {
+    "message": "Instellingen"
+  },
+  "inlineFill": {
+    "message": "Invullen"
+  },
+  "inlineOpenLink": {
+    "message": "Link openen"
+  },
+  "inlineOpenShort": {
+    "message": "Link"
+  },
+  "detailedPopupDescription": {
+    "message": "Toon code, link, afzender, account en tijd naast het veld."
+  },
+  "inlineChooseShort": {
+    "message": "Kiezen"
+  },
+  "inlineMinutesAgo": {
+    "message": "min geleden"
+  },
+  "inlineExpired": {
+    "message": "Code verlopen. Zoek opnieuw."
+  },
+  "detailedPopupTitle": {
+    "message": "Gedetailleerde pop-up"
+  },
+  "inlineFailed": {
+    "message": "Invoegen mislukt"
+  },
+  "inlineReview": {
+    "message": "Controleer afzender en onderwerp voordat je verdergaat"
+  },
+  "inlineLatest": {
+    "message": "NIEUWSTE"
+  },
+  "localWebmailTitle": {
+    "message": "Lokale webmail-tabbladen"
+  },
+  "localWebmailDescription": {
+    "message": "Leest recente codes en activatielinks lokaal uit open tabbladen van Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL en GMX, zonder wachtwoorden."
+  },
+  "localApiOptional": {
+    "message": "Directe lokale API (geen open tabblad nodig, optioneel)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API-token (JMAP, alleen-lezen)"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft App Client-ID (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Lokale API verbinden"
+  },
+  "cmdFillCode": {
+    "message": "Verificatiecode zoeken en invoegen"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: verificatiecode zoeken en invoegen"
+  },
+  "totpTitle": {
+    "message": "2FA-authenticator"
+  },
+  "totpAddToggle": {
+    "message": "+ 2FA-sleutel toevoegen"
+  },
+  "totpScanPage": {
+    "message": "QR / sleutel op pagina scannen"
+  },
+  "totpInputLabel": {
+    "message": "Base32-geheim of otpauth://-URI"
+  },
+  "totpIssuerLabel": {
+    "message": "Naam van dienst / website"
+  },
+  "totpSave": {
+    "message": "2FA lokaal opslaan"
+  },
+  "dualFillAction": {
+    "message": "⚡ Beide codes invoegen (E-mail + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Zowel e-mail- als 2FA-code ingevoegd."
+  },
+  "autoClearTitle": {
+    "message": "Klembord automatisch wissen"
+  },
+  "autoClearDescription": {
+    "message": "Wist gekopieerde verificatiecodes na 45 seconden van het klembord."
+  },
+  "muteThisSite": {
+    "message": "Chip verbergen op deze site"
+  },
+  "unmuteThisSite": {
+    "message": "Chip inschakelen op deze site"
+  },
+  "muteSiteInline": {
+    "message": "Verbergen op deze site"
+  },
+  "inlineExpiredShort": {
+    "message": "Verlopen"
+  },
+  "withdrawCheckTitle": {
+    "message": "Controle van opnamegegevens"
+  },
+  "withdrawCheckDescription": {
+    "message": "Toon bedrag en walletadres uit opname-e-mails naast de code ter bescherming tegen adresmanipulatie."
+  }
+}
