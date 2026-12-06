@@ -269,3 +269,49 @@ test('CodeSnapWebmail activates on iCloud Mail after SPA navigation from icloud.
     dom.window.close();
   }
 });
+
+test('CodeSnapWebmail reads Рамблер/почта messages and surfaces unread row hints', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <span aria-label="user@rambler.ru"></span>
+    <div role="main">
+      <article>
+        <h1>GitHub verification code</h1>
+        <span title="noreply@github.com">GitHub</span>
+        <time>5 мин назад</time>
+        <div>Your GitHub code is 849201. <a href="https://github.com/verify?token=abc123456789">Verify</a></div>
+      </article>
+    </div>
+    <div>
+      <div role="row">
+        <span>Promo</span>
+        <a href="#">Special offer for you</a>
+        <time>1 мин назад</time>
+      </div>
+    </div>
+    <div class="virtualLettersTableWrap">
+      <div role="row" aria-label="Непрочитанное письмо от GitHub">
+        <span title="noreply@github.com">GitHub</span>
+        <a href="#">GitHub verification code</a>
+        <time>вчера</time>
+      </div>
+      <div role="row" aria-label="Непрочитанное письмо от GitHub">
+        <span title="noreply@github.com">GitHub</span>
+        <a href="#">GitHub verification code</a>
+        <time>2 мин назад</time>
+      </div>
+    </div>
+  `, 'https://mail.rambler.ru/');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'mail.rambler.ru', now);
+    assert.equal(scan.provider, 'rambler');
+    assert.equal(scan.accountEmail, 'user@rambler.ru');
+    assert.equal(scan.messages.length, 2);
+    assert.match(scan.messages[0].body, /849201/);
+    assert.equal(scan.messages[0].links[0].url, 'https://github.com/verify?token=abc123456789');
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, 'GitHub verification code');
+  } finally {
+    dom.window.close();
+  }
+});
