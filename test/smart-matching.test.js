@@ -121,3 +121,20 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
 });
+
+test('Sentry ecosystem preset matches verification mail from md.getsentry.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const sentryMail = {
+    id: 'snt-1',
+    from: 'Sentry <security@md.getsentry.com>',
+    subject: 'Your Sentry verification code',
+    body: 'Verification code: 483920',
+    timestamp: now - 2000
+  };
+  const sentryResult = rankCandidates([sentryMail], { siteId: 'generic', origin: 'https://sentry.io', now });
+  assert.equal(sentryResult.status, 'found');
+  assert.equal(sentryResult.candidate.code, '483920');
+
+  assert.equal(rankCandidates([sentryMail], { siteId: 'generic', origin: 'https://sentry.io.evil.test', now }).status, 'none');
+});
