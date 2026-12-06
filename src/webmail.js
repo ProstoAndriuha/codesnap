@@ -93,6 +93,27 @@ globalThis.CodeSnapWebmail = (() => {
       rowSnippet: [],
       rowTime: ['[data-testid="item-date-simple"]', 'time'],
       rowUnread: '[data-testid*="unread"], .unread'
+    },
+    // Рамблер/почта: the inbox is a React "virtual letters table". The only
+    // stable, unhashed class observed in public AdGuard/EasyList rules for the
+    // live DOM is `.virtualLettersTableWrap`; the rest of the app uses hashed
+    // CSS-module classes (`Promo-root-…`, `AppContainer-mainContainer-…`), so
+    // no generated class names are used here. Row internals are inferred from
+    // that wrapper plus standard roles — please confirm against the live DOM
+    // before merging. The trailing generic row selectors are the same fallback
+    // scanDocument() would use with no profile at all.
+    rambler: {
+      account: ['[aria-label*="@"]', '[title*="@"]'],
+      subject: ['h1', 'h2'],
+      sender: ['[email]', '[data-email]', '[title*="@"]'],
+      time: ['time'],
+      body: ['[role="main"] article', '[role="main"] [data-message-id]', '[role="main"]'],
+      rows: ['.virtualLettersTableWrap [role="row"]', '.virtualLettersTableWrap [role="listitem"]', '[role="row"]', '[role="listitem"]'],
+      rowSender: ['[title*="@"]', 'span'],
+      rowSubject: ['a', 'span'],
+      rowSnippet: [],
+      rowTime: ['time'],
+      rowUnread: '[class*="unread" i], [aria-label*="Непрочитан" i], [aria-label*="Unread" i], [data-unread="true"]'
     }
   };
 
