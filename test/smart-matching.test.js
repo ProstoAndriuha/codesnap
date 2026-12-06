@@ -260,3 +260,22 @@ test('Shopify preset links Shopify sign-in pages with Shopify mail but not looka
     assert.equal(rankCandidates([shopifyMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Netlify preset links Netlify sign-in pages with Netlify mail but not lookalikes', () => {
+  const now = Date.now();
+  const netlifyMail = {
+    id: 'netl-1',
+    from: 'Netlify <noreply@mail.netlify.com>',
+    subject: 'Your Netlify verification code',
+    body: 'Enter this code to sign in: 905162',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://netlify.com', 'https://app.netlify.com']) {
+    const result = rankCandidates([netlifyMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '905162', origin);
+  }
+  for (const origin of ['https://netlify.com.evil.test', 'https://netlify-app.test']) {
+    assert.equal(rankCandidates([netlifyMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+});
