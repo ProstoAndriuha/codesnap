@@ -393,3 +393,63 @@ test('jsQR decodes 2FAS QR pixels without BarcodeDetector, and migration/non-2FA
   assert.equal(linkQr.kind, 'non_totp_qr');
   assert.equal(linkQr.preview, '2fas.com');
 });
+
+test('New PIN vaults use 600k PBKDF2 iterations and legacy vaults still unlock', async () => {
+  const prior = globalThis.chrome;
+  const mock = makeChromeStorageMock();
+  globalThis.chrome = { storage: mock.storage };
+  const toB64 = bytes => Buffer.from(bytes).toString('base64');
+  try {
+    // 1) A freshly created PIN vault stores iterations: 600_000 and round-trips lock/unlock.
+    await setTotpPassphrase('2468');
+    assert.equal(mock.localData.totpVault.mode, 'pin');
+    assert.equal(mock.localData.totpVault.iterations, 600_000);
+    await lockTotpVault();
+    await assert.rejects(() => unlockTotpVault('0000'), /TOTP_WRONG_PIN/);
+    await unlockTotpVault('2468');
+    assert.equal((await getTotpVaultStatus()).unlocked, true);
+
+    // 2) A legacy vault WITHOUT the iterations field (created with 150_000) still unlocks
+    //    and re-saves with the legacy count, keeping backwards compatibility.
+    const legacySalt = crypto.getRandomValues(new Uint8Array(16));
+    const legacyBaseKey = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode('1357'), { name: 'PBKDF2' }, false, ['deriveKey']
+    );
+    const legacyKey = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: legacySalt, iterations: 150_000, hash: 'SHA-256' },
+      legacyBaseKey, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']
+    );
+    const legacyEntries = [{
+      id: 'legacy-1', secret: 'JBSWY3DPEHPK3PXP', issuer: 'GitHub', account: 'legacy@example.com',
+      domain: 'github.com', algorithm: 'SHA1', digits: 6, period: 30, createdAt: 1_700_000_000_000
+    }];
+    const legacyIv = crypto.getRandomValues(new Uint8Array(12));
+    const legacyCipher = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: legacyIv }, legacyKey, new TextEncoder().encode(JSON.stringify(legacyEntries))
+    );
+    await mock.storage.local.set({
+      totpVault: { v: 1, mode: 'pin', salt: toB64(legacySalt), iv: toB64(legacyIv), ciphertext: toB64(legacyCipher) },
+      totpSessionKey: null
+    });
+    await assert.rejects(() => unlockTotpVault('0000'), /TOTP_WRONG_PIN/);
+    await unlockTotpVault('1357');
+    const added = await addTotpAccount(
+      'otpauth://totp/Microsoft:bob@outlook.com?secret=GEZDGNBVGY3TQOJQ&issuer=Microsoft', {}, 1_700_000_000_000
+    );
+    assert.equal(added.account.domain, 'live.com');
+    const status = await getTotpVaultStatus();
+    assert.equal(status.unlocked, true);
+    assert.equal(status.count, 2);
+    assert.equal(mock.localData.totpVault.iterations, 150_000);
+
+    // 3) Changing the PIN on a legacy vault re-encrypts with the upgraded 600_000 count.
+    await lockTotpVault();
+    await setTotpPassphrase('9999', '1357');
+    assert.equal(mock.localData.totpVault.iterations, 600_000);
+    await lockTotpVault();
+    await unlockTotpVault('9999');
+    assert.equal((await getTotpVaultStatus()).unlocked, true);
+  } finally {
+    globalThis.chrome = prior;
+  }
+});
