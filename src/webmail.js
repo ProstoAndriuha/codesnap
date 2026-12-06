@@ -45,15 +45,15 @@ globalThis.CodeSnapWebmail = (() => {
     outlook: {
       account: ['[data-testid="mectrl_currentAccount_secondary"]', '#mectrl_currentAccount_secondary'],
       subject: ['[role="heading"][aria-level="2"]', '[data-testid="MessageSubject"]', '.allowTextSelection'],
-      sender: ['[data-testid="SenderPersona"]', '.OZZZK', '.lDdSm', '[aria-label*="@"]'],
-      time: ['[data-testid="SentReceivedTime"]', 'time', '[aria-label*="AM" i]', '[aria-label*="PM" i]'],
-      body: ['[aria-label="Message body"]', '[aria-label="Текст сообщения"]', '.XbIp4', '[data-test-id="mail-message-body"]'],
-      rows: ['[role="option"][aria-label]', '[data-convid]', '[role="listitem"]'],
-      rowSender: ['[title*="@"]', 'span[title]'],
-      rowSubject: ['[data-testid="subject"]', '.lvHighlightSubjectClass', 'span'],
-      rowSnippet: ['.lvHighlightPreviewClass'],
-      rowTime: ['time', '[title*=":"]'],
-      rowUnread: '[aria-label*="Unread" i], [aria-label*="Непрочитан" i], [data-unread="true"]'
+      sender: ['[data-testid="SenderPersona"]', '[aria-label*="@"]'],
+      time: ['[data-testid="SentReceivedTime"]', 'time[datetime]', 'time', '[aria-label*="AM" i]', '[aria-label*="PM" i]'],
+      body: ['[data-test-id="mail-message-body"]', '[aria-label="Message body"]', '[aria-label="Текст сообщения"]'],
+      rows: ['[role="option"][aria-label]', '[data-convid]'],
+      rowSender: ['[title*="@"]'],
+      rowSubject: ['[data-testid="subject"]'],
+      rowSnippet: [],
+      rowTime: ['time[datetime]', 'time', '[title*=":"]'],
+      rowUnread: '[data-unread="true"], [aria-label*="Unread" i], [aria-label*="Непрочитан" i]'
     },
     yahoo: {
       account: ['[data-test-id="account-menu-email"]', '#ybarAccountProfile'],
@@ -214,6 +214,24 @@ globalThis.CodeSnapWebmail = (() => {
     return match ? match[0].toLowerCase() : null;
   }
 
+  function parseOutlookRowLabel(label, senderName, timestampText) {
+    const text = String(label ?? '').replace(/\s+/g, ' ').trim();
+    const clockPattern = /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i;
+    const labelClock = clockPattern.exec(text);
+    const titleClock = clockPattern.exec(String(timestampText ?? ''));
+    if (!senderName || !labelClock || !titleClock || labelClock[0].toLowerCase() !== titleClock[0].toLowerCase()) {
+      return null;
+    }
+
+    const beforeClock = text.slice(0, labelClock.index).trim().replace(/^Unread\s+/i, '');
+    const senderTail = beforeClock.slice(senderName.length);
+    if (!beforeClock.startsWith(senderName) || (senderTail && !/^\s/.test(senderTail))) return null;
+
+    const preview = text.slice(labelClock.index + labelClock[0].length).trim();
+    if (clockPattern.test(preview)) return null;
+    return { subject: senderTail.trim(), preview };
+  }
+
   function extractLinksFromContainer(container) {
     const links = [];
     const seen = new Set();
@@ -308,12 +326,28 @@ globalThis.CodeSnapWebmail = (() => {
     }
 
     for (const [idx, row] of rowNodes.slice(0, 25).entries()) {
-      const from = firstText(row, profile.rowSender ?? ['[email]', '[title*="@"]', 'span']) || '';
-      const subject = firstText(row, profile.rowSubject ?? ['[role="link"]', 'a', 'span']) || '';
-      const snippet = firstText(row, profile.rowSnippet ?? []) || '';
+      const senderSelectors = profile.rowSender ?? ['[email]', '[title*="@"]', 'span'];
+      const outlookSender = provider === 'outlook' ? row.querySelector('[title*="@"]') : null;
+      const senderEmail = provider === 'outlook' ? extractEmailAddress(outlookSender?.getAttribute('title')) : null;
+      const from = senderEmail || firstText(row, senderSelectors) || '';
+      const childSubject = firstText(row, profile.rowSubject ?? ['[role="link"]', 'a', 'span']);
+      const childSnippet = firstText(row, profile.rowSnippet ?? []);
       const rowText = (row.textContent || '').replace(/\s+/g, ' ').trim();
       const timeStr = firstAttrOrText(row, profile.rowTime ?? ['time']);
-      const sig = `row:${provider}:${from}:${subject}:${snippet.slice(0, 80)}`;
+      const outlookTimeText = provider === 'outlook'
+        ? (profile.rowTime ?? []).map(selector => row.querySelector(selector)).filter(Boolean)
+          .flatMap(el => [el.getAttribute('title'), el.getAttribute('aria-label'), el.textContent])
+          .find(value => /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i.test(value ?? '')) || timeStr
+        : timeStr;
+      const senderName = outlookSender?.textContent?.replace(/\s+/g, ' ').trim() || '';
+      const rowLabelFields = provider === 'outlook' && (!childSubject || !childSnippet)
+        ? parseOutlookRowLabel(row.getAttribute?.('aria-label'), senderName, outlookTimeText)
+        : null;
+      const subject = childSubject || rowLabelFields?.subject || '';
+      const snippet = childSnippet || rowLabelFields?.preview || '';
+      const outputSubject = provider === 'outlook' ? subject : subject || rowText.slice(0, 120);
+      const signatureText = snippet || (provider === 'outlook' ? rowText.slice(-80) : '');
+      const sig = `row:${provider}:${from}:${subject}:${signatureText.slice(0, 80)}`;
       let ts = parseRelativeTimestamp(timeStr, now);
       const isUnread = Boolean(
         (profile.rowUnread && (row.matches?.(profile.rowUnread) || row.querySelector?.(profile.rowUnread))) ||
@@ -328,7 +362,7 @@ globalThis.CodeSnapWebmail = (() => {
         messages.push({
           id: `webmail-${provider}-row-${idx}`,
           from,
-          subject: subject || rowText.slice(0, 120),
+          subject: outputSubject,
           body,
           html: '',
           links: [],
@@ -339,7 +373,7 @@ globalThis.CodeSnapWebmail = (() => {
         });
       }
       if (isUnread) {
-        unreadHints.push({ provider, accountEmail, from, subject: subject || rowText.slice(0, 120), timestamp: ts });
+        unreadHints.push({ provider, accountEmail, from, subject: outputSubject, timestamp: ts });
       }
     }
 
