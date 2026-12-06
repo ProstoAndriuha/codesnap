@@ -110,6 +110,20 @@ globalThis.CodeSnapWebmail = (() => {
       rowTime: ['.v-MailboxItem-time', 'time'],
       rowUnread: '.v-MailboxItem.is-unread, [aria-label*="Unread" i], [data-unread="true"]'
     },
+    // AOL Mail runs on Yahoo Mail's platform, so it reuses the Yahoo selectors.
+    aol: {
+      account: ['[data-test-id="account-menu-email"]', '#ybarAccountProfile'],
+      subject: ['[data-test-id="message-group-subject"]', 'h1'],
+      sender: ['[data-test-id="message-from"]', '[data-test-id="sender-email"]'],
+      time: ['[data-test-id="message-date"]', 'time'],
+      body: ['[data-test-id="message-view-body-content"]', '.msg-body', '[data-test-id="message-body"]'],
+      rows: ['[data-test-id="message-list-item"]', '[role="listitem"]'],
+      rowSender: ['[data-test-id="senders-span"]', '[title*="@"]'],
+      rowSubject: ['[data-test-id="message-subject"]'],
+      rowSnippet: ['[data-test-id="snippet"]'],
+      rowTime: ['[data-test-id="time"]', 'time'],
+      rowUnread: '[data-test-id="unread-indicator"], [aria-label*="unread" i], [data-unread="true"]'
+    }
   };
 
   function detectProvider(hostname, pathname = '/') {
