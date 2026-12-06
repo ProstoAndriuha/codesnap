@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – メールの認証コードと有効化リンク"
+  },
+  "appDescription": {
+    "message": "Gmail、Yandex、Outlook、Yahoo、Mail.ru などから認証コードや有効化リンクを探します。処理はすべてブラウザー内で行います。"
+  },
+  "tagline": {
+    "message": "メールの認証コードと有効化リンクをブラウザー内だけで検索"
+  },
+  "currentWebsite": {
+    "message": "現在のサイト"
+  },
+  "checkingPage": {
+    "message": "ページを確認中…"
+  },
+  "lookingForField": {
+    "message": "認証コードの入力欄を検索中"
+  },
+  "lookingForCode": {
+    "message": "認証コードを検索中…"
+  },
+  "checkAgain": {
+    "message": "↻ もう一度確認"
+  },
+  "badgeChecking": {
+    "message": "確認中"
+  },
+  "badge2fa": {
+    "message": "認証アプリ"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "メール認証コードあり"
+  },
+  "badgeLinkReady": {
+    "message": "有効化リンク"
+  },
+  "badgeFound": {
+    "message": "コード入力欄あり"
+  },
+  "badgeManual": {
+    "message": "手動検索"
+  },
+  "desc2fa": {
+    "message": "この欄には認証アプリのコードを入力してください。"
+  },
+  "desc2faRecovery": {
+    "message": "この欄にはバックアップコードまたは復旧コードを入力してください。"
+  },
+  "desc2faHardware": {
+    "message": "この欄にはセキュリティキーまたはパスキーが必要です。"
+  },
+  "descSms": {
+    "message": "この欄には SMS で届いたコードを入力してください。"
+  },
+  "descEmail": {
+    "message": "該当するメールの認証コードが入力欄の横に表示されることがあります。"
+  },
+  "descLinkPrompt": {
+    "message": "確認リンクが必要なページです。メールからリンクを探しています…"
+  },
+  "descUnknown": {
+    "message": "メールを使う前に、どこからコードを取得するよう求められているか確認してください。"
+  },
+  "descManual": {
+    "message": "コードの入力欄はまだ見つかっていません。メールから認証コードや有効化リンクを検索できます。"
+  },
+  "tapToInsert": {
+    "message": "タップして入力 ↗"
+  },
+  "tapToCopy": {
+    "message": "タップしてコピー ↗"
+  },
+  "tapToOpenLink": {
+    "message": "確認リンクを開く ↗"
+  },
+  "copyLink": {
+    "message": "リンクをコピー"
+  },
+  "linkOpened": {
+    "message": "確認リンクを新しいタブで開きました。"
+  },
+  "codeInserted": {
+    "message": "コードを入力しました。残りの操作はサイトで行ってください。"
+  },
+  "codeCopied": {
+    "message": "コードをコピーしました。サイトの入力欄に貼り付けてください。"
+  },
+  "gmailAccounts": {
+    "message": "メールアカウント"
+  },
+  "chooseAccount": {
+    "message": "メールアカウントを選択"
+  },
+  "mailProviderLabel": {
+    "message": "メールサービス"
+  },
+  "allAccounts": {
+    "message": "接続済みのすべてのアカウント"
+  },
+  "connectGmail": {
+    "message": "メールを接続"
+  },
+  "removeSelected": {
+    "message": "選択した項目を削除"
+  },
+  "connectPrompt": {
+    "message": "Gmail を接続するか、Web メールをタブで開くと、認証コードやリンクを検索できます。"
+  },
+  "directMailPrivacy": {
+    "message": "すべてブラウザー内で処理します。CodeSnap のサーバーや Python の補助ツールは使わず、メールの送信や削除も行いません。"
+  },
+  "privacyLink": {
+    "message": "プライバシー"
+  },
+  "codesBesideFields": {
+    "message": "入力欄の横にコードを表示"
+  },
+  "autoAppear": {
+    "message": "入力欄の横に自動で表示されます。コードをタップすると入力できます。"
+  },
+  "proHeadline": {
+    "message": "Gmail に OAuth で直接接続。2FA を上限なく登録（6 件以上も可）。2 種類のコードの一括入力と出金内容の確認にも対応。"
+  },
+  "proFeatAccounts": {
+    "message": "✓ 複数のメールアカウントに対応"
+  },
+  "proFeatBeside": {
+    "message": "✓ 入力欄の横にコードやリンクを表示"
+  },
+  "proFeatSpeed": {
+    "message": "✓ すばやく検索"
+  },
+  "proFeatMatch": {
+    "message": "✓ サイトとの自動照合"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 完全ローカル・広告なし"
+  },
+  "proNote": {
+    "message": "Ed25519 によるオフライン検証。すべてブラウザー内で処理し、サーバーは使いません。"
+  },
+  "footerTrust": {
+    "message": "CodeSnap が自動でフォームを送信したり、リンクを開いたりすることはありません。"
+  },
+  "inlineChoose": {
+    "message": "自分がリクエストしたメールを選んでください"
+  },
+  "inlineJustNow": {
+    "message": "たった今"
+  },
+  "settingsTitle": {
+    "message": "設定"
+  },
+  "inlineFill": {
+    "message": "入力"
+  },
+  "inlineOpenLink": {
+    "message": "リンクを開く"
+  },
+  "inlineOpenShort": {
+    "message": "リンク"
+  },
+  "detailedPopupDescription": {
+    "message": "コード、リンク、差出人、アカウント、受信時刻を入力欄の横に表示します。"
+  },
+  "inlineChooseShort": {
+    "message": "選択"
+  },
+  "inlineMinutesAgo": {
+    "message": "分前"
+  },
+  "inlineExpired": {
+    "message": "コードの有効期限が切れました。もう一度検索してください。"
+  },
+  "detailedPopupTitle": {
+    "message": "詳細ポップアップ"
+  },
+  "inlineFailed": {
+    "message": "入力できませんでした"
+  },
+  "inlineReview": {
+    "message": "続ける前に差出人と件名を確認してください"
+  },
+  "inlineLatest": {
+    "message": "最新"
+  },
+  "localWebmailTitle": {
+    "message": "開いている Web メールのタブ"
+  },
+  "localWebmailDescription": {
+    "message": "開いている Yandex、Outlook、Yahoo、Mail.ru、Proton、iCloud、Zoho、Rambler、Fastmail、AOL、GMX のタブから最新の認証コードや有効化リンクを読み取ります。パスワードは不要です。"
+  },
+  "localApiOptional": {
+    "message": "ローカルから API に直接接続（任意・タブを開く必要なし）"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API トークン（JMAP・読み取り専用）"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft アプリケーションのクライアント ID（OAuth PKCE）"
+  },
+  "connectLocalApi": {
+    "message": "ローカルから API に接続"
+  },
+  "cmdFillCode": {
+    "message": "認証コードを検索して入力"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: 認証コードを検索して入力"
+  },
+  "totpTitle": {
+    "message": "2 段階認証（2FA）"
+  },
+  "totpAddToggle": {
+    "message": "+ 2FA キーを追加"
+  },
+  "totpScanPage": {
+    "message": "ページの QR コードまたはキーを読み取る"
+  },
+  "totpInputLabel": {
+    "message": "Base32 形式のシークレットまたは otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "サービス名またはサイト名"
+  },
+  "totpSave": {
+    "message": "2FA キーをローカルに保存"
+  },
+  "dualFillAction": {
+    "message": "⚡ メールと 2FA のコードをまとめて入力"
+  },
+  "dualInserted": {
+    "message": "メールと 2FA のコードを両方入力しました。"
+  },
+  "autoClearTitle": {
+    "message": "クリップボードを自動消去"
+  },
+  "autoClearDescription": {
+    "message": "コピーした認証コードを 45 秒後にクリップボードから消去します。"
+  },
+  "muteThisSite": {
+    "message": "このサイトでチップを非表示にする"
+  },
+  "unmuteThisSite": {
+    "message": "このサイトでチップを表示する"
+  },
+  "muteSiteInline": {
+    "message": "このサイトでは非表示"
+  },
+  "inlineExpiredShort": {
+    "message": "期限切れ"
+  },
+  "withdrawCheckTitle": {
+    "message": "出金内容の確認"
+  },
+  "withdrawCheckDescription": {
+    "message": "出金メールに記載された金額とウォレットアドレスを認証コードの横に表示し、アドレスの改ざんを見分けやすくします。"
+  }
+}
