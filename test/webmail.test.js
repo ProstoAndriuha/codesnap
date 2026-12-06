@@ -125,6 +125,55 @@ test('Gmail and Yandex accept current full timestamps and reject old or undated 
   }
 });
 
+test('Gmail finds the newest code after five expired expanded messages', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <h2 class="hP">Verification</h2>
+    ${Array.from({ length: 5 }, () => `
+      <article>
+        <span class="g3">yesterday</span>
+        <div class="a3s aiL">Earlier sign-in request</div>
+      </article>
+    `).join('')}
+    <article>
+      <span class="g3">1 min ago</span>
+      <div class="a3s aiL">Your verification code is 483921</div>
+    </article>
+  `, 'https://mail.google.com/mail/u/0/');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'mail.google.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.match(scan.messages[0].body, /483921/);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Webmail keeps the four newest expanded messages across conversation orders', () => {
+  const now = Date.now();
+  const cases = [
+    ['mail.google.com', 'class="a3s aiL"', [5, 4, 3, 2, 1]],
+    ['outlook.live.com', 'aria-label="Message body"', [1, 2, 3, 4, 5]],
+    ['outlook.live.com', 'aria-label="Message body"', [5, 4, 3, 2, 1]],
+    ['mail.proton.me', 'data-testid="message-content:body"', [5, 4, 3, 2, 1]],
+    ['mail.yahoo.com', 'data-test-id="message-view-body-content"', [1, 2, 3, 4, 5]]
+  ];
+  for (const [host, bodyAttributes, ages] of cases) {
+    const { dom, api } = loadWebmail(ages.map(age => `
+      <article>
+        <time class="g3">${host === 'mail.google.com' ? 1 : age} min ago</time>
+        <div ${bodyAttributes}>Sign-in request ${age}</div>
+      </article>
+    `).join(''), `https://${host}/`);
+    try {
+      const scan = api.scanDocument(dom.window.document, host, now);
+      assert.deepEqual(Array.from(scan.messages, msg => msg.body), [1, 2, 3, 4].map(age => `Sign-in request ${age}`), host);
+    } finally {
+      dom.window.close();
+    }
+  }
+});
+
 test('Fastmail JMAP local connector works without backend servers', async () => {
   const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch };
   const stored = { localApiAccounts: [] };
