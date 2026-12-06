@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – ईमेल कोड और एक्टिवेशन लिंक"
+  },
+  "appDescription": {
+    "message": "Gmail, Yandex, Outlook, Yahoo, Mail.ru और अन्य में सत्यापन कोड और एक्टिवेशन लिंक खोजें — 100% आपके ब्राउज़र में स्थानीय रूप से।"
+  },
+  "tagline": {
+    "message": "आपके ईमेल कोड और एक्टिवेशन लिंक, 100% स्थानीय।"
+  },
+  "currentWebsite": {
+    "message": "वर्तमान वेबसाइट"
+  },
+  "checkingPage": {
+    "message": "पेज जाँचा जा रहा है…"
+  },
+  "lookingForField": {
+    "message": "सत्यापन फ़ील्ड ढूँढा जा रहा है"
+  },
+  "lookingForCode": {
+    "message": "आपका कोड ढूँढा जा रहा है…"
+  },
+  "checkAgain": {
+    "message": "↻ फिर जाँचें"
+  },
+  "badgeChecking": {
+    "message": "जाँच हो रही है"
+  },
+  "badge2fa": {
+    "message": "2FA ऐप"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "ईमेल कोड तैयार"
+  },
+  "badgeLinkReady": {
+    "message": "एक्टिवेशन लिंक"
+  },
+  "badgeFound": {
+    "message": "कोड फ़ील्ड मिल गया"
+  },
+  "badgeManual": {
+    "message": "मैन्युअल खोज"
+  },
+  "desc2fa": {
+    "message": "इस फ़ील्ड को ऑथेंटिकेटर ऐप से कोड चाहिए।"
+  },
+  "desc2faRecovery": {
+    "message": "इस फ़ील्ड को बैकअप या रिकवरी कोड चाहिए।"
+  },
+  "desc2faHardware": {
+    "message": "इस फ़ील्ड को हार्डवेयर कुंजी या पासकी चाहिए।"
+  },
+  "descSms": {
+    "message": "इस फ़ील्ड को टेक्स्ट-मैसेज कोड चाहिए।"
+  },
+  "descEmail": {
+    "message": "मिलता-जुलता ईमेल कोड फ़ील्ड के पास दिख सकता है।"
+  },
+  "descLinkPrompt": {
+    "message": "कन्फ़र्मेशन लिंक पेज मिला। आपके ईमेल में लिंक खोजा जा रहा है…"
+  },
+  "descUnknown": {
+    "message": "अपना ईमेल इस्तेमाल करने से पहले माँगे गए कोड का स्रोत जाँचें।"
+  },
+  "descManual": {
+    "message": "अभी कोई कोड फ़ील्ड नहीं है। फिर भी आप अपने ईमेल में कोड या एक्टिवेशन लिंक खोज सकते हैं।"
+  },
+  "tapToInsert": {
+    "message": "डालने के लिए टैप करें ↗"
+  },
+  "tapToCopy": {
+    "message": "कॉपी करने के लिए टैप करें ↗"
+  },
+  "tapToOpenLink": {
+    "message": "कन्फ़र्मेशन लिंक खोलें ↗"
+  },
+  "copyLink": {
+    "message": "लिंक कॉपी करें"
+  },
+  "linkOpened": {
+    "message": "कन्फ़र्मेशन लिंक नए टैब में खुल गया।"
+  },
+  "codeInserted": {
+    "message": "कोड डाला गया। वेबसाइट पर पूरा करें।"
+  },
+  "codeCopied": {
+    "message": "कोड कॉपी हुआ। वेबसाइट में पेस्ट करें।"
+  },
+  "gmailAccounts": {
+    "message": "ईमेल खाते"
+  },
+  "chooseAccount": {
+    "message": "ईमेल खाता चुनें"
+  },
+  "mailProviderLabel": {
+    "message": "ईमेल सेवा"
+  },
+  "allAccounts": {
+    "message": "सभी जुड़े खाते"
+  },
+  "connectGmail": {
+    "message": "ईमेल जोड़ें"
+  },
+  "removeSelected": {
+    "message": "चुने हुए हटाएँ"
+  },
+  "connectPrompt": {
+    "message": "कोड और लिंक पाने के लिए Gmail जोड़ें या कोई भी वेबमेल टैब खोलें।"
+  },
+  "directMailPrivacy": {
+    "message": "100% आपके ब्राउज़र में स्थानीय। कोई CodeSnap सर्वर नहीं, कोई Python सहायक नहीं, न ईमेल भेजना न हटाना।"
+  },
+  "privacyLink": {
+    "message": "गोपनीयता"
+  },
+  "codesBesideFields": {
+    "message": "फ़ील्ड के पास कोड"
+  },
+  "autoAppear": {
+    "message": "अपने आप दिखते हैं। डालने के लिए कोड पर टैप करें।"
+  },
+  "proHeadline": {
+    "message": "डायरेक्ट Gmail OAuth, असीमित 2FA (>5), डुअल फ़िल और निकासी जाँच।"
+  },
+  "proFeatAccounts": {
+    "message": "✓ कई ईमेल खाते"
+  },
+  "proFeatBeside": {
+    "message": "✓ फ़ील्ड के पास कोड और लिंक"
+  },
+  "proFeatSpeed": {
+    "message": "✓ तेज़ सक्रिय खोज"
+  },
+  "proFeatMatch": {
+    "message": "✓ स्मार्ट साइट मिलान"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% स्थानीय और विज्ञापन-मुक्त"
+  },
+  "proNote": {
+    "message": "ऑफ़लाइन Ed25519 सत्यापन — 100% आपके ब्राउज़र में स्थानीय, शून्य सर्वर।"
+  },
+  "footerTrust": {
+    "message": "CodeSnap कभी फ़ॉर्म सबमिट नहीं करता और न ही लिंक अपने आप खोलता है।"
+  },
+  "inlineChoose": {
+    "message": "वह ईमेल चुनें जो आपने माँगा था"
+  },
+  "inlineJustNow": {
+    "message": "अभी-अभी"
+  },
+  "settingsTitle": {
+    "message": "सेटिंग्स"
+  },
+  "inlineFill": {
+    "message": "भरें"
+  },
+  "inlineOpenLink": {
+    "message": "लिंक खोलें"
+  },
+  "inlineOpenShort": {
+    "message": "लिंक"
+  },
+  "detailedPopupDescription": {
+    "message": "फ़ील्ड के पास कोड, लिंक, भेजने वाला, खाता और समय दिखाएँ।"
+  },
+  "inlineChooseShort": {
+    "message": "चुनें"
+  },
+  "inlineMinutesAgo": {
+    "message": "मिनट पहले"
+  },
+  "inlineExpired": {
+    "message": "कोड समाप्त हो गया। फिर खोजें।"
+  },
+  "detailedPopupTitle": {
+    "message": "विस्तृत पॉपअप"
+  },
+  "inlineFailed": {
+    "message": "डाला नहीं जा सका"
+  },
+  "inlineReview": {
+    "message": "आगे बढ़ने से पहले भेजने वाला और विषय जाँचें"
+  },
+  "inlineLatest": {
+    "message": "सबसे नया"
+  },
+  "localWebmailTitle": {
+    "message": "स्थानीय वेबमेल टैब"
+  },
+  "localWebmailDescription": {
+    "message": "खुले Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL और GMX टैब से हाल के कोड और एक्टिवेशन लिंक स्थानीय रूप से पढ़ता है — बिना पासवर्ड के।"
+  },
+  "localApiOptional": {
+    "message": "डायरेक्ट स्थानीय API (खुला टैब ज़रूरी नहीं, वैकल्पिक)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API टोकन (JMAP, केवल-पढ़ने)"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft ऐप क्लाइंट ID (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "स्थानीय API जोड़ें"
+  },
+  "cmdFillCode": {
+    "message": "सत्यापन कोड खोजें और डालें"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: सत्यापन कोड खोजें और डालें"
+  },
+  "totpTitle": {
+    "message": "2FA ऑथेंटिकेटर"
+  },
+  "totpAddToggle": {
+    "message": "+ 2FA कुंजी जोड़ें"
+  },
+  "totpScanPage": {
+    "message": "पेज पर QR / कुंजी स्कैन करें"
+  },
+  "totpInputLabel": {
+    "message": "Base32 सीक्रेट या otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "सेवा / वेबसाइट का नाम"
+  },
+  "totpSave": {
+    "message": "2FA स्थानीय रूप से सहेजें"
+  },
+  "dualFillAction": {
+    "message": "⚡ दोनों कोड डालें (ईमेल + 2FA)"
+  },
+  "dualInserted": {
+    "message": "ईमेल और 2FA दोनों कोड डाल दिए गए।"
+  },
+  "autoClearTitle": {
+    "message": "क्लिपबोर्ड अपने आप साफ़ करें"
+  },
+  "autoClearDescription": {
+    "message": "कॉपी किए गए सत्यापन कोड 45 सेकंड बाद क्लिपबोर्ड से हटाएँ।"
+  },
+  "muteThisSite": {
+    "message": "इस साइट पर चिप छिपाएँ"
+  },
+  "unmuteThisSite": {
+    "message": "इस साइट पर चिप चालू करें"
+  },
+  "muteSiteInline": {
+    "message": "इस साइट पर छिपाएँ"
+  },
+  "inlineExpiredShort": {
+    "message": "समाप्त"
+  },
+  "withdrawCheckTitle": {
+    "message": "निकासी विवरण की जाँच"
+  },
+  "withdrawCheckDescription": {
+    "message": "पते से छेड़छाड़ से बचाने के लिए कोड के पास निकासी ईमेल से राशि और वॉलेट पता दिखाएँ।"
+  }
+}
