@@ -540,6 +540,33 @@ test('Gmail and Yandex accept current full timestamps and reject old or undated 
   }
 });
 
+test('localized absolute timestamps (DE/FR/ES/PL/UK/TR) stay fresh and old dates are rejected', () => {
+  const now = new Date(2026, 11, 6, 8, 31).getTime();
+  const { dom, api } = loadWebmail('<div></div>', 'https://mail.google.com/mail/u/0/');
+  try {
+    const fresh = [
+      'Sa., 6. Dez. 2026, 08:30',
+      'Sa., 6. Dezember 2026, 08:30',
+      'sam. 6 déc. 2026, 08:30',
+      'sáb., 6 dic. 2026, 8:30',
+      'sob., 6 gru 2026, 08:30',
+      'сб, 6 груд. 2026, 08:30',
+      '6 Ara 2026 08:30',
+    ];
+    for (const text of fresh) {
+      const ts = api.parseRelativeTimestamp(text, now);
+      assert.ok(ts !== null, `expected a fresh timestamp for ${text}`);
+      assert.ok(now - ts >= -60_000 && now - ts <= 20 * 60_000, `expected the 20-minute window for ${text}`);
+    }
+    assert.equal(api.parseRelativeTimestamp('Sa., 5. Dez. 2026, 08:30', now), null);
+    assert.equal(api.parseRelativeTimestamp('sam. 6 déc. 2025, 08:30', now), null);
+    assert.equal(api.parseRelativeTimestamp('сб, 6 груд. 2025, 08:30', now), null);
+    assert.equal(api.parseRelativeTimestamp('6 Ara 2026 09:30', now), null);
+  } finally {
+    dom.window.close();
+  }
+});
+
 test('Gmail finds the newest code after five expired expanded messages', () => {
   const now = Date.now();
   const { dom, api } = loadWebmail(`

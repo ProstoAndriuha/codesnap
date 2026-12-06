@@ -162,6 +162,34 @@ globalThis.CodeSnapWebmail = (() => {
     }
   }
 
+  const localizedMonths = {
+    de: ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'],
+    fr: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'],
+    es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    pl: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+    uk: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+    tr: ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'],
+  };
+  const enMonthAbbrs = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const ruMonthAbbrs = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const hasMonthWordRe = new RegExp(
+    `(?:^|[^A-Za-zА-Яа-яЁёÀ-ž])(?:${[...enMonthAbbrs, ...ruMonthAbbrs, 'май', ...Object.values(localizedMonths).flat()].join('|')})`,
+    'iu',
+  );
+
+  function monthIndexByName(word) {
+    const w = String(word ?? '').toLowerCase();
+    if (!w) return -1;
+    if (w.startsWith('juin')) return 5; // French juin/juillet share the 3-letter prefix
+    if (w.startsWith('juil')) return 6;
+    if (w === 'май') return 4;
+    for (const table of [enMonthAbbrs, ruMonthAbbrs, ...Object.values(localizedMonths)]) {
+      const idx = table.findIndex(abbr => w.startsWith(abbr));
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  }
+
   function parseRelativeTimestamp(rawText, now = Date.now()) {
     const text = String(rawText ?? '').replace(/\s+/g, ' ').trim();
     if (!text) return null;
@@ -177,15 +205,14 @@ globalThis.CodeSnapWebmail = (() => {
       return mins <= 20 ? now - mins * 60_000 : null;
     }
 
-    const hasMonthWord = /(?:^|[^A-Za-zА-Яа-яЁё])(?:янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text);
+    const hasMonthWord = hasMonthWordRe.test(text);
     const hasSlashDate = /\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/.test(text);
     const clock = /\b(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\b/i.exec(text);
     if (/^\d{4}-\d{2}-\d{2}T/.test(text) || (clock && (hasMonthWord || hasSlashDate))) {
-      const ruMonths = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
       const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const byName = /(\d{1,2})\s+([а-яё]+)\.?\s*(\d{4})?(?:\s*г\.)?/i.exec(text);
+      const byName = /(\d{1,2})[.,]?\s+([\p{L}]+)\.?\s*,?\s*(\d{4})?(?:\s*г\.)?/u.exec(text);
       const byNumber = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(text);
-      const month = byName ? ruMonths.indexOf(byName[2].toLowerCase().slice(0, 3)) : -1;
+      const month = byName ? monthIndexByName(byName[2]) : -1;
       let absolute = text.replace(/\s+at\s+/gi, ' ');
       if (month >= 0) absolute = `${enMonths[month]} ${byName[1]}, ${byName[3] || new Date(now).getFullYear()} ${clock[0]}`;
       if (byNumber) absolute = `${enMonths[Number(byNumber[2]) - 1]} ${byNumber[1]}, ${byNumber[3]} ${clock[0]}`;
