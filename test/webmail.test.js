@@ -80,6 +80,365 @@ test('CodeSnapWebmail reads Yandex, Outlook, Yahoo, Mail.ru and Proton messages 
   proton.dom.window.close();
 });
 
+test('Outlook rowSubject prefers its explicit subject selector over the sender span', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <div role="option" aria-label="Demo verification message">
+      <span title="sender@example.test">sender@example.test</span>
+      <span data-testid="subject">Verification subject</span>
+      <time datetime="${new Date(now - 20_000).toISOString()}">1m ago</time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].subject, 'Verification subject');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook row sender prefers the email in title and falls back to visible name', () => {
+  const now = new Date(2026, 11, 6, 8, 20).getTime();
+  const { dom, api } = loadWebmail(`
+    <div role="option" aria-label="Demo row one">
+      <span title="sender@example.test">Demo Sender</span>
+      <span data-testid="subject">First subject</span>
+      <time datetime="${new Date(now - 60_000).toISOString()}"></time>
+    </div>
+    <div role="option" aria-label="Demo row two">
+      <span title="not-an-email@">Visible Name Fallback</span>
+      <span data-testid="subject">Second subject</span>
+      <time datetime="${new Date(now - 120_000).toISOString()}"></time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 2);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[1].from, 'Visible Name Fallback');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook parses the observed English row label when child subject and preview fields are unavailable', () => {
+  const now = new Date(2026, 11, 6, 8, 20).getTime();
+  const { dom, api } = loadWebmail(`
+    <div role="option"
+      aria-label="Unread Demo Sender Verification Code 8:17 AM Hello, Your verification message is ready."
+      data-unread="true">
+      <span title="sender@example.test">Demo Sender</span>
+      <span>Verification Code</span>
+      <time title="Sun 12/6/2026 8:17 AM"></time>
+      <span>Hello, Your verification message is ready.</span>
+    </div>
+    <div role="option"
+      aria-label="Demo Sender Verification Code 8:18 AM Hello, A second demo message is ready.">
+      <span title="sender@example.test">Demo Sender</span>
+      <span>Verification Code</span>
+      <time title="Sun 12/6/2026 8:18 AM"></time>
+      <span>Hello, A second demo message is ready.</span>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 2);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].subject, 'Verification Code');
+    assert.equal(scan.messages[0].timestamp, now - 3 * 60_000);
+    assert.match(scan.messages[0].body, /Hello, Your verification message is ready\./);
+    assert.equal(scan.messages[1].subject, 'Verification Code');
+    assert.match(scan.messages[1].body, /Hello, A second demo message is ready\./);
+    assert.notEqual(scan.messages[0].snapshotKey, scan.messages[1].snapshotKey);
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, 'Verification Code');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook parses row label when the timestamp has both datetime and display title', () => {
+  const now = new Date(2026, 11, 6, 9, 51).getTime();
+  const receivedAt = now - 2 * 60_000;
+  const displayDate = new Date(receivedAt).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'numeric',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  const displayTime = new Date(receivedAt).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit'
+  });
+  const clock = displayTime;
+  const { dom, api } = loadWebmail(`
+    <div role="option"
+      aria-label="Unread Demo Sender Verification Code Test ${clock} Your verification code is 482917."
+      data-unread="true">
+      <span title="sender@example.test">Demo Sender</span>
+      <span>Verification Code Test</span>
+      <time datetime="${new Date(receivedAt).toISOString()}" title="${displayDate} ${displayTime}"></time>
+      <span>Your verification code is 482917.</span>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.provider, 'outlook');
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].subject, 'Verification Code Test');
+    assert.equal(scan.messages[0].timestamp, receivedAt);
+    assert.match(scan.messages[0].body, /Your verification code is 482917\./);
+    assert.equal(scan.unreadHints.length, 1);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook child subject selector takes precedence over the row-label subject', () => {
+  const now = new Date(2026, 11, 6, 8, 20).getTime();
+  const { dom, api } = loadWebmail(`
+    <div role="option"
+      aria-label="Unread Demo Sender Label Subject 8:17 AM Label preview text">
+      <span title="sender@example.test">Demo Sender</span>
+      <span data-testid="subject">Child subject</span>
+      <time title="Sun 12/6/2026 8:17 AM"></time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].subject, 'Child subject');
+    assert.match(scan.messages[0].body, /Label preview text/);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook leaves label fields unresolved when sender or label boundaries are malformed', () => {
+  const now = new Date(2026, 11, 6, 8, 20).getTime();
+  const { dom, api } = loadWebmail(`
+    <div role="option" aria-label="Unread Another Sender Misleading Subject 8:17 AM Misleading preview">
+      <span title="sender@example.test">Demo Sender</span>
+      <time title="Sun 12/6/2026 8:17 AM"></time>
+    </div>
+    <div role="option" aria-label="Unread Demo Sender Missing Sender Name 8:17 AM Preview text">
+      <span>Visible row content without sender</span>
+      <time title="Sun 12/6/2026 8:17 AM"></time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 2);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].subject, '');
+    assert.equal(scan.messages[1].from, '');
+    assert.equal(scan.messages[1].subject, '');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook still rejects row timestamps older than the existing freshness window', () => {
+  const now = new Date(2026, 11, 6, 8, 20).getTime();
+  const { dom, api } = loadWebmail(`
+    <div role="option"
+      aria-label="Unread Demo Sender Verification Code 7:50 AM Preview text"
+      data-unread="true">
+      <span title="sender@example.test">Demo Sender</span>
+      <time title="Sun 12/6/2026 7:50 AM"></time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 0);
+    assert.equal(scan.unreadHints.length, 0);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook reads expanded messages from semantic and machine-readable attributes', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <html lang="de">
+      <div role="heading" aria-level="2">Demo Anmeldung</div>
+      <div data-testid="SenderPersona">sender@example.test</div>
+      <div aria-label="Nov 23, 2026 at 10:44 AM"></div>
+      <time datetime="${new Date(now - 20_000).toISOString()}">13:45</time>
+      <div data-test-id="mail-message-body">Ihre Anmeldung wurde bestätigt.</div>
+    </html>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].timestamp, now - 20_000);
+    assert.match(scan.messages[0].body, /Ihre Anmeldung wurde bestätigt/);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook leaves the row subject empty when no specific subject selector matches', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <div role="option" aria-label="Demo message" data-unread="true">
+      <span title="sender@example.test">sender@example.test</span>
+      <a>Open message</a>
+      <a>Archive</a>
+      <span role="link">Other action</span>
+      <time datetime="${new Date(now - 20_000).toISOString()}"></time>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].from, 'sender@example.test');
+    assert.equal(scan.messages[0].subject, '');
+    assert.match(scan.messages[0].body, /Open message.*Archive.*Other action/);
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, '');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Non-Outlook row subject text fallback remains unchanged', () => {
+  const now = Date.now();
+  const rowText = 'codes@example.test Preview text just now';
+  const { dom, api } = loadWebmail(`
+    <div class="mail-MessageSnippet is-unread">
+      <span class="mail-MessageSnippet-FromText">codes@example.test</span>
+      <span>Preview text</span>
+      <span class="mail-MessageSnippet-Item_date">just now</span>
+    </div>
+  `, 'https://mail.yandex.ru/');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'mail.yandex.ru', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].subject, rowText);
+    assert.equal(scan.unreadHints[0].subject, rowText);
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('Outlook row text distinguishes duplicate sender and subject rows without timestamps', () => {
+  const now = new Date(2026, 10, 23, 10, 45).getTime();
+  const rows = includeTimes => `
+    <div data-convid="demo-one">
+      <span title="sender@example.test">sender@example.test</span>
+      <span data-testid="subject">Shared subject</span>
+      <span>Preview: first request</span>
+      ${includeTimes ? `<time datetime="${new Date(now - 60_000).toISOString()}"></time>` : ''}
+    </div>
+    <div data-convid="demo-two">
+      <span title="sender@example.test">sender@example.test</span>
+      <span data-testid="subject">Shared subject</span>
+      <span>Preview: second request</span>
+      ${includeTimes ? `<time datetime="${new Date(now - 120_000).toISOString()}"></time>` : ''}
+    </div>
+  `;
+  const initial = loadWebmail(rows(true), 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const firstScan = initial.api.scanDocument(initial.dom.window.document, 'outlook.live.com', now);
+    assert.equal(firstScan.messages.length, 2);
+    assert.notEqual(firstScan.messages[0].snapshotKey, firstScan.messages[1].snapshotKey);
+
+    const seenTimestamps = new Map(firstScan.messages.map(message => [message.snapshotKey, message.timestamp]));
+    const missingTimes = loadWebmail(rows(false), 'https://outlook.live.com/mail/0/inbox');
+    try {
+      const noHistory = missingTimes.api.scanDocument(missingTimes.dom.window.document, 'outlook.live.com', now);
+      assert.equal(noHistory.messages.length, 0);
+
+      const recovered = missingTimes.api.scanDocument(missingTimes.dom.window.document, 'outlook.live.com', now, seenTimestamps);
+      assert.equal(recovered.messages.length, 2);
+      assert.equal(recovered.messages[0].timestamp, now - 60_000);
+      assert.equal(recovered.messages[1].timestamp, now - 120_000);
+      assert.match(recovered.messages[0].body, /Preview: first request/);
+      assert.match(recovered.messages[1].body, /Preview: second request/);
+    } finally {
+      missingTimes.dom.window.close();
+    }
+  } finally {
+    initial.dom.window.close();
+  }
+});
+
+test('Outlook row signature retains preview text after long sender and subject values', () => {
+  const now = new Date(2026, 10, 23, 10, 45).getTime();
+  const sender = `Demo Sender ${'S'.repeat(90)}`;
+  const subject = `Shared subject ${'Q'.repeat(90)}`;
+  const rows = includeTimes => `
+    <div data-convid="long-demo-one">
+      <span title="sender@example.test">${sender}</span>
+      <span data-testid="subject">${subject}</span>
+      <span>Preview: first long-field request</span>
+      ${includeTimes ? `<time datetime="${new Date(now - 60_000).toISOString()}"></time>` : ''}
+    </div>
+    <div data-convid="long-demo-two">
+      <span title="sender@example.test">${sender}</span>
+      <span data-testid="subject">${subject}</span>
+      <span>Preview: second long-field request</span>
+      ${includeTimes ? `<time datetime="${new Date(now - 120_000).toISOString()}"></time>` : ''}
+    </div>
+  `;
+  const initial = loadWebmail(rows(true), 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const firstScan = initial.api.scanDocument(initial.dom.window.document, 'outlook.live.com', now);
+    assert.equal(firstScan.messages.length, 2);
+    assert.notEqual(firstScan.messages[0].snapshotKey, firstScan.messages[1].snapshotKey);
+
+    const seenTimestamps = new Map(firstScan.messages.map(message => [message.snapshotKey, message.timestamp]));
+    const missingTimes = loadWebmail(rows(false), 'https://outlook.live.com/mail/0/inbox');
+    try {
+      const recovered = missingTimes.api.scanDocument(missingTimes.dom.window.document, 'outlook.live.com', now, seenTimestamps);
+      assert.equal(recovered.messages.length, 2);
+      assert.equal(recovered.messages[0].timestamp, now - 60_000);
+      assert.equal(recovered.messages[1].timestamp, now - 120_000);
+    } finally {
+      missingTimes.dom.window.close();
+    }
+  } finally {
+    initial.dom.window.close();
+  }
+});
+
+test('Outlook keeps legacy AM/PM and title timestamp fallbacks after machine-readable checks', () => {
+  const now = new Date(2026, 10, 23, 10, 45).getTime();
+  const expanded = loadWebmail(`
+    <div role="heading" aria-level="2">Demo verification</div>
+    <div data-testid="SenderPersona">sender@example.test</div>
+    <div aria-label="Nov 23, 2026 at 10:44 AM"></div>
+    <div aria-label="Message body">A recent demo message body.</div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = expanded.api.scanDocument(expanded.dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].timestamp, now - 60_000);
+  } finally {
+    expanded.dom.window.close();
+  }
+
+  const row = loadWebmail(`
+    <div data-convid="demo-conversation">
+      <span title="sender@example.test">sender@example.test</span>
+      <span data-testid="subject">Demo subject</span>
+      <span title="Nov 23, 2026 at 10:43 AM"></span>
+    </div>
+  `, 'https://outlook.live.com/mail/0/inbox');
+  try {
+    const scan = row.api.scanDocument(row.dom.window.document, 'outlook.live.com', now);
+    assert.equal(scan.messages.length, 1);
+    assert.equal(scan.messages[0].timestamp, now - 120_000);
+  } finally {
+    row.dom.window.close();
+  }
+});
+
 test('CodeSnapWebmail rejects yesterday/old messages and surfaces unread row hints', () => {
   const now = Date.now();
   const yandexOld = loadWebmail(`
