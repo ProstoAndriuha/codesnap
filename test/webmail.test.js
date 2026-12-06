@@ -628,3 +628,58 @@ test('CodeSnapWebmail activates on iCloud Mail after SPA navigation from icloud.
     dom.window.close();
   }
 });
+
+test('CodeSnapWebmail reads Fastmail web-tab messages and surfaces unread row hints', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail(`
+    <div class="v-AppSwitcher"><span title="user@fastmail.com">Fastmail</span></div>
+    <div class="v-Thread">
+      <div class="v-Thread-title"><h1>GitHub verification code</h1></div>
+      <div class="v-MessageCard is-expanded">
+        <div class="v-MessageCard-header">
+          <div class="v-MessageCard-contents">
+            <div class="v-MessageCard-fromAndPreview">
+              <h2 class="v-MessageCard-from" title="noreply@github.com">GitHub</h2>
+            </div>
+            <div class="v-MessageCard-timeToActions">
+              <div class="v-MessageCard-time">2 min ago</div>
+            </div>
+          </div>
+        </div>
+        <div class="v-Message-body">Your GitHub code is 849201. <a href="https://github.com/verify?token=abc123456789">Verify</a></div>
+      </div>
+    </div>
+    <ul>
+      <li class="v-MailboxItem u-list-item is-unread">
+        <a class="u-list-link" href="#">
+          <span class="v-MailboxItem-from" title="noreply@github.com">GitHub</span>
+          <span class="v-MailboxItem-subject">GitHub verification code</span>
+          <span class="v-MailboxItem-preview">Your code is 849201</span>
+          <span class="v-MailboxItem-time">yesterday</span>
+        </a>
+      </li>
+      <li class="v-MailboxItem u-list-item is-unread">
+        <a class="u-list-link" href="#">
+          <span class="v-MailboxItem-from" title="noreply@github.com">GitHub</span>
+          <span class="v-MailboxItem-subject">GitHub verification code</span>
+          <span class="v-MailboxItem-preview">Your code is 849201</span>
+          <span class="v-MailboxItem-time">2 min ago</span>
+        </a>
+      </li>
+    </ul>
+  `, 'https://app.fastmail.com/mail/Inbox/');
+  try {
+    const scan = api.scanDocument(dom.window.document, 'app.fastmail.com', now);
+    assert.equal(scan.provider, 'fastmail');
+    assert.equal(scan.accountEmail, 'user@fastmail.com');
+    assert.equal(scan.messages.length, 2);
+    assert.equal(scan.messages[0].subject, 'GitHub verification code');
+    assert.equal(scan.messages[0].from, 'GitHub');
+    assert.match(scan.messages[0].body, /849201/);
+    assert.equal(scan.messages[0].links[0].url, 'https://github.com/verify?token=abc123456789');
+    assert.equal(scan.unreadHints.length, 1);
+    assert.equal(scan.unreadHints[0].subject, 'GitHub verification code');
+  } finally {
+    dom.window.close();
+  }
+});

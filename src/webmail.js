@@ -93,7 +93,23 @@ globalThis.CodeSnapWebmail = (() => {
       rowSnippet: [],
       rowTime: ['[data-testid="item-date-simple"]', 'time'],
       rowUnread: '[data-testid*="unread"], .unread'
-    }
+    },
+    // Fastmail web tab (app.fastmail.com): v-* classes verified against the
+    // redesigned UI (fastmail-plus selectors, Nov 2026; unsubscribe-extension
+    // fixture). Row inner classes other than -from follow that naming pattern.
+    fastmail: {
+      account: ['.v-AppSwitcher [title*="@"]', '.v-AppSwitcher [aria-label*="@"]', '[aria-label*="@"]', '[title*="@"]'],
+      subject: ['.v-Thread-title h1', 'h1', 'h2'],
+      sender: ['.v-MessageCard-header .v-MessageCard-from', '.v-MessageCard-header .v-MessageCard-unknownSender', '[title*="@"]'],
+      time: ['.v-MessageCard-header .v-MessageCard-time', '.v-MessageCard-time', 'time'],
+      body: ['div.v-Message-body', 'div.v-MessageCard'],
+      rows: ['li.v-MailboxItem.u-list-item', 'li.v-MailboxItem'],
+      rowSender: ['.v-MailboxItem-from', '[title*="@"]', 'span'],
+      rowSubject: ['.v-MailboxItem-subject', '[role="link"]', 'a', 'span'],
+      rowSnippet: ['.v-MailboxItem-preview', '.v-MailboxItem-snippet'],
+      rowTime: ['.v-MailboxItem-time', 'time'],
+      rowUnread: '.v-MailboxItem.is-unread, [aria-label*="Unread" i], [data-unread="true"]'
+    },
   };
 
   function detectProvider(hostname, pathname = '/') {
