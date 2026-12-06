@@ -104,6 +104,62 @@ test('CodeSnapWebmail rejects yesterday/old messages and surfaces unread row hin
   yandexOld.dom.window.close();
 });
 
+test('localized relative timestamps (DE/FR/ES/TR/UK/PL) parse just-now and recent minutes', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail('<div></div>', 'https://mail.google.com/mail/u/0/');
+  try {
+    for (const text of ['gerade eben', "à l'instant", 'À l’instant', 'ahora mismo', 'hace un momento', 'şimdi', 'az önce', 'щойно', 'Щойно', 'przed chwilą', '< 1 хв', '<1 dk']) {
+      assert.equal(api.parseRelativeTimestamp(text, now), now - 5_000, text);
+    }
+    const minutes = {
+      'vor 2 Min.': 2,
+      'vor 5 Minuten': 5,
+      'vor 1 Minute': 1,
+      'il y a 3 min': 3,
+      'il y a 7 minutes': 7,
+      'hace 2 min': 2,
+      'hace 10 minutos': 10,
+      '4 dk önce': 4,
+      '15 dakika önce': 15,
+      '3 хв тому': 3,
+      '5 хвилин тому': 5,
+      '2 хвилини тому': 2,
+      '1 хвилину тому': 1,
+      '3 min temu': 3,
+      '5 minut temu': 5,
+      '2 minuty temu': 2,
+      '1 minutę temu': 1,
+    };
+    for (const [text, mins] of Object.entries(minutes)) {
+      assert.equal(api.parseRelativeTimestamp(text, now), now - mins * 60_000, text);
+    }
+    const seconds = {
+      'vor 30 Sek.': 30,
+      'vor 45 Sekunden': 45,
+      'il y a 20 secondes': 20,
+      'hace 15 segundos': 15,
+      '10 sn önce': 10,
+      '40 saniye önce': 40,
+      '25 секунд тому': 25,
+      '12 sekund temu': 12,
+      '3 sekundy temu': 3,
+    };
+    for (const [text, secs] of Object.entries(seconds)) {
+      assert.equal(api.parseRelativeTimestamp(text, now), now - secs * 1000, text);
+    }
+    for (const text of [
+      'vor 25 Minuten', 'il y a 45 minutes', 'hace 30 minutos', '50 dakika önce', '30 хвилин тому', '40 minut temu',
+      'vor 2 Stunden', 'il y a 3 heures', 'hace 2 horas', '2 saat önce', '2 години тому', '2 godziny temu',
+      'vor 3 Tagen', 'il y a 3 jours', 'hace 3 días', '3 gün önce', '3 дні тому', '3 dni temu',
+      'gestern', 'hier', 'ayer', 'dün', 'вчора', 'wczoraj', '2 mies. temu', '2 mois',
+    ]) {
+      assert.equal(api.parseRelativeTimestamp(text, now), null, text);
+    }
+  } finally {
+    dom.window.close();
+  }
+});
+
 test('Gmail and Yandex accept current full timestamps and reject old or undated mail', () => {
   const now = new Date(2026, 10, 23, 10, 45).getTime();
   const { dom, api } = loadWebmail(`
