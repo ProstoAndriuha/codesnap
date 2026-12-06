@@ -62,6 +62,7 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['ascendex.com'], mailDomains: ['ascendex.com', 'mail.ascendex.com'], aliases: ['ascendex'] },
   { siteDomains: ['poloniex.com'], mailDomains: ['poloniex.com', 'mail.poloniex.com'], aliases: ['poloniex'] },
   { siteDomains: ['deribit.com'], mailDomains: ['deribit.com', 'mail.deribit.com'], aliases: ['deribit'] },
+  { siteDomains: ['railway.app', 'render.com'], mailDomains: ['railway.app', 'render.com'], aliases: ['railway', 'render'] },
   { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] }
 ]);
 

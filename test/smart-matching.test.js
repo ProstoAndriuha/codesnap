@@ -121,3 +121,33 @@ test('Atlassian preset links Jira / Confluence / Bitbucket sign-in pages with At
 
   assert.ok(siteIdentity('https://acme.atlassian.net').names.includes('jira'));
 });
+
+test('Railway / Render ecosystem preset matches verification mail from railway.app and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const railwayMail = {
+    id: 'rw-1',
+    from: 'Railway <notifications@railway.app>',
+    subject: 'Your Railway verification code',
+    body: 'Verification code: 103649',
+    timestamp: now - 2000
+  };
+  const railwayResult = rankCandidates([railwayMail], { siteId: 'generic', origin: 'https://railway.app', now });
+  assert.equal(railwayResult.status, 'found');
+  assert.equal(railwayResult.candidate.code, '103649');
+
+  assert.equal(rankCandidates([railwayMail], { siteId: 'generic', origin: 'https://railway.app.evil.test', now }).status, 'none');
+
+  const renderMail = {
+    id: 'rn-1',
+    from: 'Render <no-reply@render.com>',
+    subject: 'Your Render verification code',
+    body: 'Verification code: 775302',
+    timestamp: now - 2000
+  };
+  const renderResult = rankCandidates([renderMail], { siteId: 'generic', origin: 'https://render.com', now });
+  assert.equal(renderResult.status, 'found');
+  assert.equal(renderResult.candidate.code, '775302');
+
+  assert.equal(rankCandidates([renderMail], { siteId: 'generic', origin: 'https://render.com.evil.test', now }).status, 'none');
+});
