@@ -453,3 +453,46 @@ test('New PIN vaults use 600k PBKDF2 iterations and legacy vaults still unlock',
     globalThis.chrome = prior;
   }
 });
+
+test('parseOtpAuthMigrationUri handles multi-account payloads and rejects invalid URIs', () => {
+  const otpParam = (secretRaw, name, issuer, otpType) => {
+    const secretBuf = Buffer.from(secretRaw, 'latin1');
+    const nameBuf = Buffer.from(name, 'utf8');
+    const issuerBuf = Buffer.from(issuer, 'utf8');
+    return Buffer.concat([
+      Buffer.from([0x0a, secretBuf.length]), secretBuf,
+      Buffer.from([0x12, nameBuf.length]), nameBuf,
+      Buffer.from([0x1a, issuerBuf.length]), issuerBuf,
+      Buffer.from([0x30, otpType])
+    ]);
+  };
+  const totpParam = otpParam('Hello!\xDE\xAD\xBE\xEF', 'GitHub:octocat', 'GitHub', 2);
+  const hotpParam = otpParam('Shh!Secret!', 'GitLab:hotp-user', 'GitLab', 1);
+  const payload = Buffer.concat([
+    Buffer.from([0x0a, totpParam.length]), totpParam,
+    Buffer.from([0x0a, hotpParam.length]), hotpParam
+  ]);
+  const uri = `otpauth-migration://offline?data=${encodeURIComponent(payload.toString('base64'))}`;
+  const entries = parseOtpAuthMigrationUri(uri);
+  assert.equal(entries.length, 1); // HOTP entry is filtered out
+  assert.equal(entries[0].secret, encodeBase32(Buffer.from('Hello!\xDE\xAD\xBE\xEF', 'latin1')));
+  assert.equal(entries[0].issuer, 'GitHub');
+  assert.equal(entries[0].account, 'octocat');
+  assert.equal(entries[0].algorithm, 'SHA1');
+  assert.equal(entries[0].digits, 6);
+
+  // Missing / empty data parameter.
+  assert.throws(() => parseOtpAuthMigrationUri('otpauth-migration://offline'), /TOTP_INVALID_SECRET/);
+  assert.throws(() => parseOtpAuthMigrationUri('otpauth-migration://offline?data='), /TOTP_INVALID_SECRET/);
+  assert.throws(() => parseOtpAuthMigrationUri(''), /TOTP_INVALID_SECRET/);
+
+  // Unsupported protocol.
+  assert.throws(() => parseOtpAuthMigrationUri('otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP'), /TOTP_UNSUPPORTED_URI/);
+
+  // Corrupted Base64 payload.
+  assert.throws(() => parseOtpAuthMigrationUri('otpauth-migration://offline?data=%21%40%23%25'), /invalid/i);
+
+  // Structurally truncated protobuf (length byte with no varint body).
+  const truncated = `otpauth-migration://offline?data=${encodeURIComponent(Buffer.from([0x0a]).toString('base64'))}`;
+  assert.throws(() => parseOtpAuthMigrationUri(truncated), /TOTP_INVALID_SECRET/);
+});
