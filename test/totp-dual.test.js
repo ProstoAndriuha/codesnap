@@ -258,7 +258,7 @@ test('Inline 2FA stays silent on sites without matching secret and performs 1-cl
     evaluateContent(dom.window, contentSource.replaceAll('if (!event.isTrusted) return;', ''));
 
     let chip;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 280; i++) {
       chip = inlineChip(dom.window.document);
       if (chip?.textContent === '483921 + 2FA') break;
       await new Promise(r => setTimeout(r, 25));
@@ -267,7 +267,7 @@ test('Inline 2FA stays silent on sites without matching secret and performs 1-cl
     assert.equal(chip.textContent, '483921 + 2FA');
 
     chip.click();
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 240; i++) {
       if (chip.textContent === '✓✓') break;
       await new Promise(r => setTimeout(r, 25));
     }

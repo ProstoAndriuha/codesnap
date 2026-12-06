@@ -73,6 +73,18 @@ test('extracts contextual numeric and alphanumeric codes only', () => {
   assert.deepEqual(extractCodes('Phone: +1 800 555 1234. OTP: 483921.'), ['483921']);
   assert.deepEqual(extractCodes('Total: 500 ₽. Your OTP code: 483921.'), ['483921']);
 });
+
+test('hyphenated and alphanumeric OTP edge cases, with lookalike negatives ignored', () => {
+  assert.deepEqual(extractCodes('Your verification code is AB12-CD34.'), ['AB12CD34']);
+  assert.deepEqual(extractCodes('Your verification code is G-482910.'), ['482910']);
+  assert.deepEqual(extractCodes('Email OTP: K9M4P2'), ['K9M4P2']);
+  assert.deepEqual(extractCodes('Your code is AB12-CD34 and the backup code is K9M4P2.'), ['AB12CD34', 'K9M4P2']);
+  assert.deepEqual(extractCodes('Invoice 483921'), []);
+  assert.deepEqual(extractCodes('Order #483921'), []);
+  assert.deepEqual(extractCodes('Reference 483921'), []);
+  assert.deepEqual(extractCodes('Transaction ID: TX483921'), []);
+  assert.deepEqual(extractCodes('Check your status at https://shop.example.com/orders?id=483921'), []);
+});
 test('freshness rejects old and future timestamps', () => {
   assert.equal(isFresh(100_000, 280_000), true);
   assert.equal(isFresh(100_000, 281_000), false);
