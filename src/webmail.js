@@ -45,15 +45,15 @@ globalThis.CodeSnapWebmail = (() => {
     outlook: {
       account: ['[data-testid="mectrl_currentAccount_secondary"]', '#mectrl_currentAccount_secondary'],
       subject: ['[role="heading"][aria-level="2"]', '[data-testid="MessageSubject"]', '.allowTextSelection'],
-      sender: ['[data-testid="SenderPersona"]', '.OZZZK', '.lDdSm', '[aria-label*="@"]'],
-      time: ['[data-testid="SentReceivedTime"]', 'time', '[aria-label*="AM" i]', '[aria-label*="PM" i]'],
-      body: ['[aria-label="Message body"]', '[aria-label="Текст сообщения"]', '.XbIp4', '[data-test-id="mail-message-body"]'],
-      rows: ['[role="option"][aria-label]', '[data-convid]', '[role="listitem"]'],
-      rowSender: ['[title*="@"]', 'span[title]'],
-      rowSubject: ['[data-testid="subject"]', '.lvHighlightSubjectClass', 'span'],
-      rowSnippet: ['.lvHighlightPreviewClass'],
-      rowTime: ['time', '[title*=":"]'],
-      rowUnread: '[aria-label*="Unread" i], [aria-label*="Непрочитан" i], [data-unread="true"]'
+      sender: ['[data-testid="SenderPersona"]', '[aria-label*="@"]'],
+      time: ['[data-testid="SentReceivedTime"]', 'time[datetime]', 'time', '[aria-label*="AM" i]', '[aria-label*="PM" i]'],
+      body: ['[data-test-id="mail-message-body"]', '[aria-label="Message body"]', '[aria-label="Текст сообщения"]'],
+      rows: ['[role="option"][aria-label]', '[data-convid]'],
+      rowSender: ['[title*="@"]'],
+      rowSubject: ['[data-testid="subject"]'],
+      rowSnippet: [],
+      rowTime: ['time[datetime]', 'time', '[title*=":"]'],
+      rowUnread: '[data-unread="true"], [aria-label*="Unread" i], [aria-label*="Непрочитан" i]'
     },
     yahoo: {
       account: ['[data-test-id="account-menu-email"]', '#ybarAccountProfile'],
@@ -93,6 +93,36 @@ globalThis.CodeSnapWebmail = (() => {
       rowSnippet: [],
       rowTime: ['[data-testid="item-date-simple"]', 'time'],
       rowUnread: '[data-testid*="unread"], .unread'
+    },
+    // Fastmail web tab (app.fastmail.com): v-* classes verified against the
+    // redesigned UI (fastmail-plus selectors, Nov 2026; unsubscribe-extension
+    // fixture). Row inner classes other than -from follow that naming pattern.
+    fastmail: {
+      account: ['.v-AppSwitcher [title*="@"]', '.v-AppSwitcher [aria-label*="@"]', '[aria-label*="@"]', '[title*="@"]'],
+      subject: ['.v-Thread-title h1', 'h1', 'h2'],
+      sender: ['.v-MessageCard-header .v-MessageCard-from', '.v-MessageCard-header .v-MessageCard-unknownSender', '[title*="@"]'],
+      time: ['.v-MessageCard-header .v-MessageCard-time', '.v-MessageCard-time', 'time'],
+      body: ['div.v-Message-body', 'div.v-MessageCard'],
+      rows: ['li.v-MailboxItem.u-list-item', 'li.v-MailboxItem'],
+      rowSender: ['.v-MailboxItem-from', '[title*="@"]', 'span'],
+      rowSubject: ['.v-MailboxItem-subject', '[role="link"]', 'a', 'span'],
+      rowSnippet: ['.v-MailboxItem-preview', '.v-MailboxItem-snippet'],
+      rowTime: ['.v-MailboxItem-time', 'time'],
+      rowUnread: '.v-MailboxItem.is-unread, [aria-label*="Unread" i], [data-unread="true"]'
+    },
+    // AOL Mail runs on Yahoo Mail's platform, so it reuses the Yahoo selectors.
+    aol: {
+      account: ['[data-test-id="account-menu-email"]', '#ybarAccountProfile'],
+      subject: ['[data-test-id="message-group-subject"]', 'h1'],
+      sender: ['[data-test-id="message-from"]', '[data-test-id="sender-email"]'],
+      time: ['[data-test-id="message-date"]', 'time'],
+      body: ['[data-test-id="message-view-body-content"]', '.msg-body', '[data-test-id="message-body"]'],
+      rows: ['[data-test-id="message-list-item"]', '[role="listitem"]'],
+      rowSender: ['[data-test-id="senders-span"]', '[title*="@"]'],
+      rowSubject: ['[data-test-id="message-subject"]'],
+      rowSnippet: ['[data-test-id="snippet"]'],
+      rowTime: ['[data-test-id="time"]', 'time'],
+      rowUnread: '[data-test-id="unread-indicator"], [aria-label*="unread" i], [data-unread="true"]'
     },
     // GMX / Mail.com (3c interface): row shapes from public filter-list evidence
     // (AdGuard/EasyList rules for the live DOM). MessageListRow is inferred from
@@ -149,29 +179,57 @@ globalThis.CodeSnapWebmail = (() => {
     }
   }
 
+  const localizedMonths = {
+    de: ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'],
+    fr: ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'],
+    es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+    pl: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
+    uk: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+    tr: ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'],
+  };
+  const enMonthAbbrs = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const ruMonthAbbrs = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const hasMonthWordRe = new RegExp(
+    `(?:^|[^A-Za-zА-Яа-яЁёÀ-ž])(?:${[...enMonthAbbrs, ...ruMonthAbbrs, 'май', ...Object.values(localizedMonths).flat()].join('|')})`,
+    'iu',
+  );
+
+  function monthIndexByName(word) {
+    const w = String(word ?? '').toLowerCase();
+    if (!w) return -1;
+    if (w.startsWith('juin')) return 5; // French juin/juillet share the 3-letter prefix
+    if (w.startsWith('juil')) return 6;
+    if (w === 'май') return 4;
+    for (const table of [enMonthAbbrs, ruMonthAbbrs, ...Object.values(localizedMonths)]) {
+      const idx = table.findIndex(abbr => w.startsWith(abbr));
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  }
+
   function parseRelativeTimestamp(rawText, now = Date.now()) {
     const text = String(rawText ?? '').replace(/\s+/g, ' ').trim();
     if (!text) return null;
-    if (/(?:вчера|yesterday|позавчера|hier|ayer|gestern|ieri)/i.test(text)) return null;
+    if (/(?:вчера|вчора|yesterday|позавчера|hier|ayer|gestern|ieri|wczoraj|dün)/iu.test(text)) return null;
 
-    if (/(?:только\s+что|сейчас|just\s*now|moments?\s+ago|<\s*1\s*(?:m|min|мин))/i.test(text)) return now - 5_000;
-    const secMatch = /(?:^|\D)(\d{1,2})\s*(?:сек(?:унд[ауы]?)?|secs?|seconds?)(?=$|[^A-Za-zА-Яа-яЁё])/i.exec(text);
+    // "just now" in RU/EN/DE/FR/ES/TR/UK/PL webmail UIs.
+    if (/(?:только\s+что|сейчас|just\s*now|moments?\s+ago|gerade\s+eben|à\s+l['’]instant|ahora\s+mismo|hace\s+un\s+momento|şimdi|az\s+önce|щойно|przed\s+chwilą|<\s*1\s*(?:m|min|мин|хв|dk))/iu.test(text)) return now - 5_000;
+    const secMatch = /(?:^|\D)(\d{1,2})\s*(?:сек(?:унд[ауыи]?)?|secs?|seconds?|sek(?:unden|und[ayę]?)?|secondes?|seg(?:undos?)?|sn|saniye)(?=$|\P{L})/iu.exec(text);
     if (secMatch) return now - Number(secMatch[1]) * 1000;
-    const minMatch = /(?:^|\D)(\d{1,2})\s*(?:мин(?:ут[ауы]?)?|mins?|minutes?|m)(?=$|[^A-Za-zА-Яа-яЁё])/i.exec(text);
+    const minMatch = /(?:^|\D)(\d{1,2})\s*(?:мин(?:ут[ауы]?)?|хв(?:илин[аиу]?)?|mins?|minutes?|minuten?|minutos?|minut[ayę]?|dk|dakika|m)(?=$|\P{L})/iu.exec(text);
     if (minMatch) {
       const mins = Number(minMatch[1]);
       return mins <= 20 ? now - mins * 60_000 : null;
     }
 
-    const hasMonthWord = /(?:^|[^A-Za-zА-Яа-яЁё])(?:янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(text);
+    const hasMonthWord = hasMonthWordRe.test(text);
     const hasSlashDate = /\b\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\b/.test(text);
     const clock = /\b(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\b/i.exec(text);
     if (/^\d{4}-\d{2}-\d{2}T/.test(text) || (clock && (hasMonthWord || hasSlashDate))) {
-      const ruMonths = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
       const enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const byName = /(\d{1,2})\s+([а-яё]+)\.?\s*(\d{4})?(?:\s*г\.)?/i.exec(text);
+      const byName = /(\d{1,2})[.,]?\s+([\p{L}]+)\.?\s*,?\s*(\d{4})?(?:\s*г\.)?/u.exec(text);
       const byNumber = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(text);
-      const month = byName ? ruMonths.indexOf(byName[2].toLowerCase().slice(0, 3)) : -1;
+      const month = byName ? monthIndexByName(byName[2]) : -1;
       let absolute = text.replace(/\s+at\s+/gi, ' ');
       if (month >= 0) absolute = `${enMonths[month]} ${byName[1]}, ${byName[3] || new Date(now).getFullYear()} ${clock[0]}`;
       if (byNumber) absolute = `${enMonths[Number(byNumber[2]) - 1]} ${byNumber[1]}, ${byNumber[3]} ${clock[0]}`;
@@ -229,6 +287,24 @@ globalThis.CodeSnapWebmail = (() => {
   function extractEmailAddress(text) {
     const match = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.exec(String(text ?? ''));
     return match ? match[0].toLowerCase() : null;
+  }
+
+  function parseOutlookRowLabel(label, senderName, timestampText) {
+    const text = String(label ?? '').replace(/\s+/g, ' ').trim();
+    const clockPattern = /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i;
+    const labelClock = clockPattern.exec(text);
+    const titleClock = clockPattern.exec(String(timestampText ?? ''));
+    if (!senderName || !labelClock || !titleClock || labelClock[0].toLowerCase() !== titleClock[0].toLowerCase()) {
+      return null;
+    }
+
+    const beforeClock = text.slice(0, labelClock.index).trim().replace(/^Unread\s+/i, '');
+    const senderTail = beforeClock.slice(senderName.length);
+    if (!beforeClock.startsWith(senderName) || (senderTail && !/^\s/.test(senderTail))) return null;
+
+    const preview = text.slice(labelClock.index + labelClock[0].length).trim();
+    if (clockPattern.test(preview)) return null;
+    return { subject: senderTail.trim(), preview };
   }
 
   function extractLinksFromContainer(container) {
@@ -325,12 +401,28 @@ globalThis.CodeSnapWebmail = (() => {
     }
 
     for (const [idx, row] of rowNodes.slice(0, 25).entries()) {
-      const from = firstText(row, profile.rowSender ?? ['[email]', '[title*="@"]', 'span']) || '';
-      const subject = firstText(row, profile.rowSubject ?? ['[role="link"]', 'a', 'span']) || '';
-      const snippet = firstText(row, profile.rowSnippet ?? []) || '';
+      const senderSelectors = profile.rowSender ?? ['[email]', '[title*="@"]', 'span'];
+      const outlookSender = provider === 'outlook' ? row.querySelector('[title*="@"]') : null;
+      const senderEmail = provider === 'outlook' ? extractEmailAddress(outlookSender?.getAttribute('title')) : null;
+      const from = senderEmail || firstText(row, senderSelectors) || '';
+      const childSubject = firstText(row, profile.rowSubject ?? ['[role="link"]', 'a', 'span']);
+      const childSnippet = firstText(row, profile.rowSnippet ?? []);
       const rowText = (row.textContent || '').replace(/\s+/g, ' ').trim();
       const timeStr = firstAttrOrText(row, profile.rowTime ?? ['time']);
-      const sig = `row:${provider}:${from}:${subject}:${snippet.slice(0, 80)}`;
+      const outlookTimeText = provider === 'outlook'
+        ? (profile.rowTime ?? []).map(selector => row.querySelector(selector)).filter(Boolean)
+          .flatMap(el => [el.getAttribute('title'), el.getAttribute('aria-label'), el.textContent])
+          .find(value => /\b\d{1,2}:\d{2}\s*(?:AM|PM)\b/i.test(value ?? '')) || timeStr
+        : timeStr;
+      const senderName = outlookSender?.textContent?.replace(/\s+/g, ' ').trim() || '';
+      const rowLabelFields = provider === 'outlook' && (!childSubject || !childSnippet)
+        ? parseOutlookRowLabel(row.getAttribute?.('aria-label'), senderName, outlookTimeText)
+        : null;
+      const subject = childSubject || rowLabelFields?.subject || '';
+      const snippet = childSnippet || rowLabelFields?.preview || '';
+      const outputSubject = provider === 'outlook' ? subject : subject || rowText.slice(0, 120);
+      const signatureText = snippet || (provider === 'outlook' ? rowText.slice(-80) : '');
+      const sig = `row:${provider}:${from}:${subject}:${signatureText.slice(0, 80)}`;
       let ts = parseRelativeTimestamp(timeStr, now);
       const isUnread = Boolean(
         (profile.rowUnread && (row.matches?.(profile.rowUnread) || row.querySelector?.(profile.rowUnread))) ||
@@ -345,7 +437,7 @@ globalThis.CodeSnapWebmail = (() => {
         messages.push({
           id: `webmail-${provider}-row-${idx}`,
           from,
-          subject: subject || rowText.slice(0, 120),
+          subject: outputSubject,
           body,
           html: '',
           links: [],
@@ -356,7 +448,7 @@ globalThis.CodeSnapWebmail = (() => {
         });
       }
       if (isUnread) {
-        unreadHints.push({ provider, accountEmail, from, subject: subject || rowText.slice(0, 120), timestamp: ts });
+        unreadHints.push({ provider, accountEmail, from, subject: outputSubject, timestamp: ts });
       }
     }
 
