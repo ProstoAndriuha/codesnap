@@ -134,7 +134,7 @@ globalThis.CodeSnapWebmail = (() => {
       sender: ['[email]', '[data-email]', '[title*="@"]'],
       time: ['time'],
       body: ['[role="main"] article', '[role="main"] [data-message-id]', '[role="main"]'],
-      rows: ['tr[data-component="MessageListRow"]', 'list-inbox-item'],
+      rows: ['tr[data-component="MessageListRow"]', 'list-inbox-item', '[role="row"]', '[role="listitem"]'],
       rowSender: ['[title*="@"]', 'span'],
       rowSubject: ['a', 'span'],
       rowSnippet: [],
