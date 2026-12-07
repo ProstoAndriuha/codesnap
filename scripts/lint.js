@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 function walk(dir) { return readdirSync(dir, { withFileTypes: true }).flatMap(item => item.isDirectory() ? walk(join(dir, item.name)) : [join(dir, item.name)]); }
-for (const file of [...walk('src'), ...walk('scripts'), ...walk('test')].filter(name => name.endsWith('.js'))) {
+for (const file of [...walk('src'), ...walk('lib'), ...walk('bin'), ...walk('scripts'), ...walk('test')].filter(name => name.endsWith('.js'))) {
   const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

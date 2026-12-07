@@ -1,8 +1,53 @@
 {
-  "name": "codesnap",
-  "private": true,
+  "name": "codesnap-otp",
   "version": "1.4.1",
+  "description": "Zero-dependency contextual email OTP & activation link extractor, Phishing Guard, and RFC 6238 TOTP / 2FA migration parser (plus Chrome & Firefox MV3 browser extension).",
+  "license": "MIT",
   "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    }
+  },
+  "bin": {
+    "codesnap-otp": "./bin/codesnap-otp.js"
+  },
+  "files": [
+    "lib/",
+    "bin/",
+    "src/core.js",
+    "src/totp.js",
+    "examples/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ProstoAndriuha/codesnap.git"
+  },
+  "homepage": "https://github.com/ProstoAndriuha/codesnap#readme",
+  "bugs": {
+    "url": "https://github.com/ProstoAndriuha/codesnap/issues"
+  },
+  "keywords": [
+    "otp",
+    "totp",
+    "2fa",
+    "email-verification",
+    "activation-link",
+    "otpauth",
+    "otpauth-migration",
+    "playwright",
+    "e2e-testing",
+    "phishing-guard",
+    "browser-extension",
+    "chrome-extension",
+    "firefox-addon"
+  ],
   "scripts": {
     "lint": "node scripts/lint.js",
     "test": "node scripts/test.js",
