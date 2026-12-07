@@ -298,3 +298,21 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Figma ecosystem preset matches verification mail from mail.figma.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const figmaMail = {
+    id: 'fg-1',
+    from: 'Figma <no-reply@mail.figma.com>',
+    subject: 'Your Figma verification code',
+    body: 'Enter this verification code to sign in: 662847',
+    timestamp: now - 2000
+  };
+
+  const figmaResult = rankCandidates([figmaMail], { siteId: 'generic', origin: 'https://figma.com', now });
+  assert.equal(figmaResult.status, 'found');
+  assert.equal(figmaResult.candidate.code, '662847');
+
+  assert.equal(rankCandidates([figmaMail], { siteId: 'generic', origin: 'https://figma.com.evil.test', now }).status, 'none');
+});
