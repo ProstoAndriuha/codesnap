@@ -298,3 +298,21 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Supabase ecosystem preset matches verification mail from mail.supabase.io and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const supabaseMail = {
+    id: 'sb-1',
+    from: 'Supabase <no-reply@mail.supabase.io>',
+    subject: 'Your Supabase verification code',
+    body: 'Enter this verification code to sign in: 290475',
+    timestamp: now - 2000
+  };
+
+  const supabaseResult = rankCandidates([supabaseMail], { siteId: 'generic', origin: 'https://supabase.com', now });
+  assert.equal(supabaseResult.status, 'found');
+  assert.equal(supabaseResult.candidate.code, '290475');
+
+  assert.equal(rankCandidates([supabaseMail], { siteId: 'generic', origin: 'https://supabase.com.evil.test', now }).status, 'none');
+});
