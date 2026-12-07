@@ -22,6 +22,7 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const MARKER = '<!-- contributor-limits-notice -->';
+            const POLICY_EFFECTIVE_AT = Date.parse('2026-12-06T22:20:37Z');
 
             const { data: openPrs } = await github.rest.pulls.list({
               owner, repo, state: 'open', per_page: 100
@@ -67,6 +68,7 @@ jobs:
 
               for (let idx = 0; idx < authorPrs.length; idx++) {
                 const pr = authorPrs[idx];
+                if (Date.parse(pr.created_at) < POLICY_EFFECTIVE_AT) continue;
 
                 const { data: existingComments } = await github.rest.issues.listComments({
                   owner, repo, issue_number: pr.number, per_page: 50
