@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – Codes e-mail et liens d'activation"
+  },
+  "appDescription": {
+    "message": "Trouve codes de vérification et liens d'activation dans Gmail, Yandex, Outlook, Yahoo, Mail.ru et plus – 100 % en local."
+  },
+  "tagline": {
+    "message": "Vos codes e-mail et liens d'activation, 100 % en local."
+  },
+  "currentWebsite": {
+    "message": "SITE ACTUEL"
+  },
+  "checkingPage": {
+    "message": "Analyse de la page…"
+  },
+  "lookingForField": {
+    "message": "Recherche d'un champ de vérification"
+  },
+  "lookingForCode": {
+    "message": "Recherche de votre code…"
+  },
+  "checkAgain": {
+    "message": "↻ Vérifier à nouveau"
+  },
+  "badgeChecking": {
+    "message": "Vérification"
+  },
+  "badge2fa": {
+    "message": "App 2FA"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "Code e-mail prêt"
+  },
+  "badgeLinkReady": {
+    "message": "Lien d'activation"
+  },
+  "badgeFound": {
+    "message": "Champ de code trouvé"
+  },
+  "badgeManual": {
+    "message": "Recherche manuelle"
+  },
+  "desc2fa": {
+    "message": "Ce champ nécessite un code d'une application d'authentification."
+  },
+  "desc2faRecovery": {
+    "message": "Ce champ nécessite un code de secours ou de récupération."
+  },
+  "desc2faHardware": {
+    "message": "Ce champ nécessite une clé matérielle ou une clé d'accès."
+  },
+  "descSms": {
+    "message": "Ce champ nécessite un code reçu par SMS."
+  },
+  "descEmail": {
+    "message": "Un code e-mail correspondant peut apparaître à côté du champ."
+  },
+  "descLinkPrompt": {
+    "message": "Page de lien de confirmation détectée. Recherche du lien dans votre messagerie…"
+  },
+  "descUnknown": {
+    "message": "Vérifiez la source du code demandé avant d'utiliser votre messagerie."
+  },
+  "descManual": {
+    "message": "Aucun champ de code pour l'instant. Vous pouvez toujours chercher des codes ou liens d'activation dans votre messagerie."
+  },
+  "tapToInsert": {
+    "message": "Touchez pour insérer ↗"
+  },
+  "tapToCopy": {
+    "message": "Touchez pour copier ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Ouvrir le lien de confirmation ↗"
+  },
+  "copyLink": {
+    "message": "Copier le lien"
+  },
+  "linkOpened": {
+    "message": "Lien de confirmation ouvert dans un nouvel onglet."
+  },
+  "codeInserted": {
+    "message": "Code inséré. Terminez sur le site web."
+  },
+  "codeCopied": {
+    "message": "Code copié. Collez-le sur le site web."
+  },
+  "gmailAccounts": {
+    "message": "Comptes de messagerie"
+  },
+  "chooseAccount": {
+    "message": "Choisir un compte de messagerie"
+  },
+  "mailProviderLabel": {
+    "message": "Service de messagerie"
+  },
+  "allAccounts": {
+    "message": "Tous les comptes connectés"
+  },
+  "connectGmail": {
+    "message": "Connecter la messagerie"
+  },
+  "removeSelected": {
+    "message": "Retirer la sélection"
+  },
+  "connectPrompt": {
+    "message": "Connectez Gmail ou ouvrez un onglet de webmail pour trouver codes et liens."
+  },
+  "directMailPrivacy": {
+    "message": "100 % en local dans votre navigateur. Aucun serveur CodeSnap, aucun assistant Python, aucun envoi ni suppression d'e-mails."
+  },
+  "privacyLink": {
+    "message": "Confidentialité"
+  },
+  "codesBesideFields": {
+    "message": "Codes à côté des champs"
+  },
+  "autoAppear": {
+    "message": "Apparaissent automatiquement. Touchez le code pour l'insérer."
+  },
+  "proHeadline": {
+    "message": "OAuth Gmail direct, 2FA illimité (>5), double remplissage et vérification de retrait."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Plusieurs comptes de messagerie"
+  },
+  "proFeatBeside": {
+    "message": "✓ Codes et liens à côté des champs"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Recherche active plus rapide"
+  },
+  "proFeatMatch": {
+    "message": "✓ Correspondance intelligente des sites"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100 % local et sans publicité"
+  },
+  "proNote": {
+    "message": "Vérification Ed25519 hors ligne – 100 % en local dans votre navigateur, aucun serveur."
+  },
+  "footerTrust": {
+    "message": "CodeSnap n'envoie jamais de formulaires et n'ouvre jamais de liens automatiquement."
+  },
+  "inlineChoose": {
+    "message": "Choisissez l'e-mail demandé"
+  },
+  "inlineJustNow": {
+    "message": "à l'instant"
+  },
+  "settingsTitle": {
+    "message": "Paramètres"
+  },
+  "inlineFill": {
+    "message": "Remplir"
+  },
+  "inlineOpenLink": {
+    "message": "Ouvrir le lien"
+  },
+  "inlineOpenShort": {
+    "message": "Lien"
+  },
+  "detailedPopupDescription": {
+    "message": "Afficher le code, le lien, l'expéditeur, le compte et l'heure à côté du champ."
+  },
+  "inlineChooseShort": {
+    "message": "Choisir"
+  },
+  "inlineMinutesAgo": {
+    "message": "min"
+  },
+  "inlineExpired": {
+    "message": "Code expiré. Relancez la recherche."
+  },
+  "detailedPopupTitle": {
+    "message": "Fenêtre détaillée"
+  },
+  "inlineFailed": {
+    "message": "Insertion impossible"
+  },
+  "inlineReview": {
+    "message": "Vérifiez l'expéditeur et l'objet avant de continuer"
+  },
+  "inlineLatest": {
+    "message": "RÉCENT"
+  },
+  "localWebmailTitle": {
+    "message": "Onglets de webmail locaux"
+  },
+  "localWebmailDescription": {
+    "message": "Lit localement les codes et liens d'activation récents depuis les onglets ouverts de Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud…"
+  },
+  "localApiOptional": {
+    "message": "API locale directe (aucun onglet ouvert requis, optionnel)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Jeton d'API Fastmail (JMAP, lecture seule)"
+  },
+  "outlookClientIdLabel": {
+    "message": "ID client d'application Microsoft (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Connecter l'API locale"
+  },
+  "cmdFillCode": {
+    "message": "Trouver et insérer le code de vérification"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap : trouver et insérer le code de vérification"
+  },
+  "totpTitle": {
+    "message": "Authentificateur 2FA"
+  },
+  "totpAddToggle": {
+    "message": "+ Ajouter une clé 2FA"
+  },
+  "totpScanPage": {
+    "message": "Scanner le QR code / la clé sur la page"
+  },
+  "totpInputLabel": {
+    "message": "Secret Base32 ou URI otpauth://"
+  },
+  "totpIssuerLabel": {
+    "message": "Nom du service / du site web"
+  },
+  "totpSave": {
+    "message": "Enregistrer la 2FA en local"
+  },
+  "dualFillAction": {
+    "message": "⚡ Insérer les deux codes (e-mail + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Codes e-mail et 2FA insérés."
+  },
+  "autoClearTitle": {
+    "message": "Effacement automatique du presse-papiers"
+  },
+  "autoClearDescription": {
+    "message": "Efface les codes de vérification copiés du presse-papiers après 45 secondes."
+  },
+  "muteThisSite": {
+    "message": "Masquer la puce sur ce site"
+  },
+  "unmuteThisSite": {
+    "message": "Activer la puce sur ce site"
+  },
+  "muteSiteInline": {
+    "message": "Masquer sur ce site"
+  },
+  "inlineExpiredShort": {
+    "message": "Expiré"
+  },
+  "withdrawCheckTitle": {
+    "message": "Vérification des détails de retrait"
+  },
+  "withdrawCheckDescription": {
+    "message": "Affiche le montant et l'adresse du portefeuille des e-mails de retrait à côté du code pour empêcher la falsification d'adresse."
+  }
+}
