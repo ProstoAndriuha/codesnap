@@ -2,7 +2,11 @@
 
 Thanks for helping build **CodeSnap**! Everything runs **100% locally in the browser** (zero backend servers, zero stored mail passwords), and most contributions take just one file + one test.
 
-Pick any [`good first issue`](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue) or open an issue before making large architectural changes.
+Pick any [`good first issue`](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue) if this is your **first contribution** to CodeSnap, or open an issue before making large architectural changes.
+
+> **Fair-play limits for contributors:**
+> - **`good first issue` tasks are reserved for first-time contributors** (0 merged PRs in this repo yet). Once your first PR is merged, please pick [`help wanted`](https://github.com/ProstoAndriuha/codesnap/labels/help%20wanted) issues without `good first issue` so newcomers have a chance.
+> - Please keep at most **2 open PRs** at a time.
 
 ## 5-Step Quickstart
 
