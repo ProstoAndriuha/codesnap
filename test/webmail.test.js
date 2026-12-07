@@ -519,6 +519,27 @@ test('localized relative timestamps (DE/FR/ES/TR/UK/PL) parse just-now and recen
   }
 });
 
+test('localized old units are rejected even when a recent clock follows them', () => {
+  const now = Date.now();
+  const { dom, api } = loadWebmail('<div></div>', 'https://mail.google.com/mail/u/0/');
+  try {
+    const recent = new Date(now - 10 * 60_000);
+    const clock = `${String(recent.getHours()).padStart(2, '0')}:${String(recent.getMinutes()).padStart(2, '0')}`;
+    for (const text of [
+      `vor 2 Stunden, ${clock}`, `vor 3 Tagen, ${clock}`, `vor 2 Wochen, ${clock}`, `vor 3 Monaten, ${clock}`, `vor 2 Jahren, ${clock}`, `vor 2 Std., ${clock}`,
+      `il y a 2 heures, ${clock}`, `il y a 3 jours, ${clock}`, `il y a 2 semaines, ${clock}`, `il y a 3 mois, ${clock}`, `il y a 2 ans, ${clock}`,
+      `hace 2 horas, ${clock}`, `hace 3 días, ${clock}`, `hace 2 semanas, ${clock}`, `hace 3 meses, ${clock}`, `hace 2 años, ${clock}`,
+      `2 saat önce, ${clock}`, `3 gün önce, ${clock}`, `2 hafta önce, ${clock}`, `3 ay önce, ${clock}`, `2 yıl önce, ${clock}`,
+      `2 години тому, ${clock}`, `3 дні тому, ${clock}`, `2 тижні тому, ${clock}`, `3 місяці тому, ${clock}`, `2 роки тому, ${clock}`,
+      `2 godziny temu, ${clock}`, `3 dni temu, ${clock}`, `2 tygodnie temu, ${clock}`, `3 miesiące temu, ${clock}`, `2 lata temu, ${clock}`,
+    ]) {
+      assert.equal(api.parseRelativeTimestamp(text, now), null, text);
+    }
+  } finally {
+    dom.window.close();
+  }
+});
+
 test('Gmail and Yandex accept current full timestamps and reject old or undated mail', () => {
   const now = new Date(2026, 10, 23, 10, 45).getTime();
   const { dom, api } = loadWebmail(`

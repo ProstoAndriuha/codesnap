@@ -219,7 +219,12 @@ globalThis.CodeSnapWebmail = (() => {
       const ts = Date.parse(absolute);
       return Number.isFinite(ts) && now - ts >= -60_000 && now - ts <= 20 * 60_000 ? ts : null;
     }
-    if (/(?:^|\D)\d+\s*(?:ч(?:ас(?:а|ов)?)?|h|hr|hrs|hours?|д(?:н(?:я|ей)?|ays?)?|нед|weeks?|мес|months?|г|years?)(?=$|[^A-Za-zА-Яа-яЁё])/i.test(text)) return null;
+    // Old units in RU/EN/DE/FR/ES/TR/UK/PL webmail UIs. The bare-clock branch below
+    // must never claim a localized "2 Stunden ago" as today's time just because a
+    // clock happens to be inside the 20-minute window.
+    if (
+      /(?:^|\D)\d+\s*(?:ч(?:ас(?:а|ов)?)?|h|hr|hrs|hours?|д(?:н(?:я|ей)?|ays?)?|нед|weeks?|мес|months?|г|years?|std\.?|stunden?|tag(?:e|en)?|wochen?|monat(?:e|en)?|jahr(?:e|en)?|heures?|jours?|semaines?|mois|ans?|années?|horas?|días?|semanas?|meses?|años?|saat|gün|hafta|ay|yıl|годин[аиу]?|дн(?:і|ів|я)?|день|тиждень|тижн(?:і|ів|я)?|місяц(?:ь|і|ів|ями)?|рок(?:и|ів)?|godzin(?:a|y|ę)?|dzień|dni(?:e)?|tygodni(?:e)?|tydzień|miesi(?:ąc|ące|ęcy)|lat(?:a)?|rok)(?=$|[^A-Za-zА-Яа-яЁёÀ-ž])/iu.test(text)
+    ) return null;
     if (clock && !hasMonthWord && !hasSlashDate) {
       let hours = Number(clock[1]);
       const minutes = Number(clock[2]);
