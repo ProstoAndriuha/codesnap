@@ -298,3 +298,21 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Notion ecosystem preset matches verification mail from mail.notion.so and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const notionMail = {
+    id: 'nt-1',
+    from: 'Notion <no-reply@mail.notion.so>',
+    subject: 'Your Notion verification code',
+    body: 'Enter this verification code to sign in: 573924',
+    timestamp: now - 2000
+  };
+
+  const notionResult = rankCandidates([notionMail], { siteId: 'generic', origin: 'https://notion.so', now });
+  assert.equal(notionResult.status, 'found');
+  assert.equal(notionResult.candidate.code, '573924');
+
+  assert.equal(rankCandidates([notionMail], { siteId: 'generic', origin: 'https://notion.so.evil.test', now }).status, 'none');
+});
