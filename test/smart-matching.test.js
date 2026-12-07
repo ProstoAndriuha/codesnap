@@ -298,3 +298,30 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Docker Hub & npm ecosystem preset matches verification mail from docker.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const dockerMail = {
+    id: 'dk-1',
+    from: 'Docker <no-reply@docker.com>',
+    subject: 'Your Docker Hub verification code',
+    body: 'Enter this verification code to sign in: 885120',
+    timestamp: now - 2000
+  };
+
+  const dockerResult = rankCandidates([dockerMail], { siteId: 'generic', origin: 'https://hub.docker.com', now });
+  assert.equal(dockerResult.status, 'found');
+  assert.equal(dockerResult.candidate.code, '885120');
+
+  assert.equal(rankCandidates([dockerMail], { siteId: 'generic', origin: 'https://hub.docker.com.evil.test', now }).status, 'none');
+
+  const npmMail = {
+    id: 'npm-1',
+    from: 'npm <no-reply@npmjs.com>',
+    subject: 'Your npm verification code',
+    body: 'Enter this verification code to sign in: 774109',
+    timestamp: now - 2000
+  };
+  assert.equal(rankCandidates([npmMail], { siteId: 'generic', origin: 'https://npmjs.com', now }).candidate.code, '774109');
+});
