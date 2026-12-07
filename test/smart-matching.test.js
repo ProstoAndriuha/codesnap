@@ -298,3 +298,21 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Slack ecosystem preset matches verification mail from email.slackhq.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const slackMail = {
+    id: 'sl-1',
+    from: 'Slack <no-reply@email.slackhq.com>',
+    subject: 'Your Slack verification code',
+    body: 'Enter this verification code to sign in: 193845',
+    timestamp: now - 2000
+  };
+
+  const slackResult = rankCandidates([slackMail], { siteId: 'generic', origin: 'https://slack.com', now });
+  assert.equal(slackResult.status, 'found');
+  assert.equal(slackResult.candidate.code, '193845');
+
+  assert.equal(rankCandidates([slackMail], { siteId: 'generic', origin: 'https://slack.com.evil.test', now }).status, 'none');
+});
