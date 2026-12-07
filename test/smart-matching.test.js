@@ -298,3 +298,21 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Cloudflare ecosystem preset matches verification mail from notify.cloudflare.com and rejects lookalike origins', () => {
+  const now = Date.now();
+
+  const cloudflareMail = {
+    id: 'cf-1',
+    from: 'Cloudflare <no-reply@notify.cloudflare.com>',
+    subject: 'Your Cloudflare verification code',
+    body: 'Enter this verification code to sign in: 482913',
+    timestamp: now - 2000
+  };
+
+  const cloudflareResult = rankCandidates([cloudflareMail], { siteId: 'generic', origin: 'https://dash.cloudflare.com', now });
+  assert.equal(cloudflareResult.status, 'found');
+  assert.equal(cloudflareResult.candidate.code, '482913');
+
+  assert.equal(rankCandidates([cloudflareMail], { siteId: 'generic', origin: 'https://dash.cloudflare.com.evil.test', now }).status, 'none');
+});
