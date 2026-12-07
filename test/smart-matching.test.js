@@ -298,3 +298,22 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Vercel preset links Vercel sign-in pages with Vercel mail but not lookalikes', () => {
+  const now = Date.now();
+  const vercelMail = {
+    id: 'vercel-1',
+    from: 'Vercel <noreply@vercel.com>',
+    subject: 'Your Vercel verification code',
+    body: 'Verification code: 471205',
+    timestamp: now - 2000
+  };
+  for (const origin of ['https://vercel.com', 'https://www.vercel.com']) {
+    const result = rankCandidates([vercelMail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '471205', origin);
+  }
+  for (const origin of ['https://vercel.com.evil.test', 'https://vercel-login.test']) {
+    assert.equal(rankCandidates([vercelMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+});
