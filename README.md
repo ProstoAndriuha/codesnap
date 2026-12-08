@@ -49,7 +49,7 @@ npx codesnap-otp totp "otpauth://totp/GitHub:dev@example.com?secret=JBSWY3DPEHPK
 npx codesnap-otp phishing https://github.com --json
 ```
 
-See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready-to-use Playwright + Mailpit E2E recipe.
+See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready-to-use Playwright + Mailpit E2E recipe, and [examples/cypress-mailhog.js](examples/cypress-mailhog.js) for a Cypress + Mailhog recipe.
 
 ---
 
