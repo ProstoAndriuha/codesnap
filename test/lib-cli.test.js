@@ -7,7 +7,8 @@ import {
   extractCodes,
   checkPhishingRisk,
   parseTotpInput,
-  generateTotpCode
+  generateTotpCode,
+  unwrapLink
 } from '../lib/index.js';
 
 const cliPath = fileURLToPath(new URL('../bin/codesnap-otp.js', import.meta.url));
@@ -71,4 +72,39 @@ test('codesnap-otp CLI extracts codes, generates TOTP, and checks phishing risk'
   });
   assert.equal(safe.status, 0, safe.stderr);
   assert.equal(JSON.parse(safe.stdout).suspicious, false);
+});
+
+test('lib/index.js unwrapLink unwraps redirectors and rejects unsafe targets', () => {
+  // Google /url
+  assert.equal(
+    unwrapLink('https://www.google.com/url?q=https://github.com/session'),
+    'https://github.com/session'
+  );
+  // Microsoft SafeLinks
+  assert.equal(
+    unwrapLink('https://na01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fverify&data=00'),
+    'https://example.com/verify'
+  );
+  // Yahoo / GMX / Mail.com deref
+  assert.equal(
+    unwrapLink('https://deref-gmx.com/mail/client/redirect?redirectUrl=https%3A%2F%2Fnotion.so%2Fconfirm'),
+    'https://notion.so/confirm'
+  );
+  // plain https URL passes through
+  assert.equal(unwrapLink('https://example.com/a?b=1'), 'https://example.com/a?b=1');
+  // http target is rejected
+  assert.equal(
+    unwrapLink('https://www.google.com/url?q=http://insecure.example.com/'),
+    null
+  );
+  // non-http(s) input is rejected
+  assert.equal(unwrapLink('javascript:alert(1)'), null);
+  assert.equal(unwrapLink('ftp://example.com/x'), null);
+  // malformed input is rejected
+  assert.equal(unwrapLink('not a url'), null);
+  // redirector without a redirect param returns the wrapper itself (https, untouched)
+  assert.equal(
+    unwrapLink('https://na01.safelinks.protection.outlook.com/?data=00'),
+    'https://na01.safelinks.protection.outlook.com/?data=00'
+  );
 });
