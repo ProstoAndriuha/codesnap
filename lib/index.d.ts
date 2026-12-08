@@ -122,6 +122,7 @@ export declare function decodePunycodeLabel(label: string): string;
 export declare function confusableSkeleton(str: string): string;
 export declare function levenshteinDistance(a: string, b: string): number;
 export declare function checkPhishingRisk(origin: string, extraProtectedDomains?: string[], trustedOrigins?: string[]): PhishingCheckResult;
+export declare function unwrapLink(rawUrl: string): string | null;
 
 export declare function normalizeClockOffset(raw: unknown): number;
 export declare function extractBrandFromAccountLabel(rawAccount: string): string;

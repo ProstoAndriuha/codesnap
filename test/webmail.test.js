@@ -872,3 +872,33 @@ test('unwrapLink resolves Google, SafeLinks, Yahoo and GMX redirectors and rejec
     dom.window.close();
   }
 });
+
+test('CodeSnapWebmail.unwrapLink and the library unwrapLink agree on the same inputs', async () => {
+  const { unwrapLink: libUnwrap } = await import('../lib/index.js');
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://mail.google.com/', runScripts: 'outside-only' });
+  dom.window.eval(webmailSource);
+  const api = dom.window.CodeSnapWebmail;
+  const battery = [
+    'https://www.google.com/url?q=https://github.com/session',
+    'https://google.com/url?url=https%3A%2F%2Fexample.com%2Fverify',
+    'https://na01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fverify&data=00',
+    'https://na01.safelinks.protection.outlook.com/?data=00',
+    'https://deref-gmx.com/mail/client/link?url=https%3A%2F%2Fexample.com%2Fgmx-target',
+    'https://deref-mail.com/mail/client/link?u=https%3A%2F%2Fexample.com%2Fu-target',
+    'https://mail.yahoo.com/d/folders/1/messages/2?redirectUrl=https%3A%2F%2Fnotion.so%2Fconfirm',
+    'https://example.com/plain',
+    'https://example.com/a?b=1',
+    'https://www.google.com/url?q=http%3A%2F%2Finsecure.example.com%2F',
+    'http://example.com/plain',
+    'javascript:alert(1)',
+    'ftp://example.com/x',
+    'not a url'
+  ];
+  try {
+    for (const raw of battery) {
+      assert.equal(api.unwrapLink(raw), libUnwrap(raw), `mismatch for ${raw}`);
+    }
+  } finally {
+    dom.window.close();
+  }
+});

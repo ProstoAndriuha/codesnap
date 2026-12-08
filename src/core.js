@@ -790,3 +790,35 @@ export function checkPhishingRisk(origin, extraProtectedDomains = [], trustedOri
 
   return { suspicious: false };
 }
+
+/**
+ * Unwrap a known link-redirector URL to the real destination.
+ *
+ * Handles Google /url (q/url), Microsoft SafeLinks (url), and
+ * Yahoo/GMX/Mail.com (redirectUrl/url/u) redirectors. Only https://
+ * destinations are returned; anything else (non-http(s) input, malformed
+ * URLs, missing redirect params, non-https targets) yields null.
+ *
+ * @param {string} rawUrl
+ * @returns {string | null}
+ */
+export function unwrapLink(rawUrl) {
+  let parsed;
+  try { parsed = new URL(rawUrl); } catch { return null; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  const host = parsed.hostname.toLowerCase();
+  let candidate = rawUrl;
+  if ((host === 'www.google.com' || host === 'google.com') && parsed.pathname === '/url') {
+    candidate = parsed.searchParams.get('q') || parsed.searchParams.get('url') || rawUrl;
+  } else if (host.endsWith('.safelinks.protection.outlook.com')) {
+    candidate = parsed.searchParams.get('url') || rawUrl;
+  } else if (host.endsWith('mail.yahoo.com') || host.endsWith('deref-gmx.com') || host.endsWith('deref-mail.com')) {
+    candidate = parsed.searchParams.get('redirectUrl') || parsed.searchParams.get('url') || parsed.searchParams.get('u') || rawUrl;
+  }
+  try {
+    const resolved = new URL(candidate);
+    return resolved.protocol === 'https:' ? resolved.href : null;
+  } catch {
+    return null;
+  }
+}
