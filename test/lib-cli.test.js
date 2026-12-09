@@ -109,6 +109,81 @@ test('lib/index.js unwrapLink unwraps redirectors and rejects unsafe targets', (
   );
 });
 
+test('unwrapLink never unwraps to javascript:, data: or file: targets', () => {
+  const unsafeTargets = [
+    'javascript:alert(1)',
+    'JaVaScRiPt:alert(document.cookie)',
+    'data:text/html,<script>alert(1)</script>',
+    'file:///etc/passwd',
+    'vbscript:msgbox(1)'
+  ];
+  for (const target of unsafeTargets) {
+    const encoded = encodeURIComponent(target);
+    for (const wrapped of [
+      `https://www.google.com/url?q=${encoded}`,
+      `https://google.com/url?url=${encoded}`,
+      `https://na01.safelinks.protection.outlook.com/?url=${encoded}&data=00`,
+      `https://mail.yahoo.com/d/folders/1?redirectUrl=${encoded}`,
+      `https://deref-gmx.com/mail/client/redirect?redirectUrl=${encoded}`,
+      `https://deref-mail.com/mail/client/redirect?u=${encoded}`
+    ]) {
+      assert.equal(unwrapLink(wrapped), null, wrapped);
+    }
+    assert.equal(unwrapLink(target), null, target);
+  }
+});
+
+test('unwrapLink returns null for malformed and non-string input', () => {
+  for (const input of ['', '   ', 'not a url', '//example.com/path', 'https://', 'https://exa mple.com/', null, undefined, 42, {}]) {
+    assert.equal(unwrapLink(input), null, String(input));
+  }
+  // a redirect parameter that is not a URL is rejected, not passed through
+  assert.equal(unwrapLink('https://www.google.com/url?q=not%20a%20url'), null);
+  assert.equal(unwrapLink('https://na01.safelinks.protection.outlook.com/?url=%2Frelative%2Fpath'), null);
+});
+
+test('unwrapLink keeps the wrapper when the redirect parameter is missing or empty', () => {
+  for (const wrapper of [
+    'https://www.google.com/url',
+    'https://www.google.com/url?q=',
+    'https://www.google.com/url?sa=t&source=web',
+    'https://deref-gmx.com/mail/client/redirect?other=1'
+  ]) {
+    assert.equal(unwrapLink(wrapper), wrapper);
+  }
+  // only Google's /url path is a redirector; a search URL is left alone
+  assert.equal(
+    unwrapLink('https://www.google.com/search?q=https://example.com'),
+    'https://www.google.com/search?q=https://example.com'
+  );
+});
+
+test('unwrapLink unwraps one redirector level at a time', () => {
+  const inner = 'https://na01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fverify';
+  const nested = `https://www.google.com/url?q=${encodeURIComponent(inner)}`;
+  assert.equal(unwrapLink(nested), inner);
+  assert.equal(unwrapLink(unwrapLink(nested)), 'https://example.com/verify');
+  // a nested unsafe target is still rejected on the second pass
+  const nestedUnsafe = `https://www.google.com/url?q=${encodeURIComponent(
+    'https://na01.safelinks.protection.outlook.com/?url=javascript%3Aalert(1)'
+  )}`;
+  assert.equal(unwrapLink(unwrapLink(nestedUnsafe)), null);
+});
+
+test('unwrapLink leaves safe https URLs untouched apart from URL normalisation', () => {
+  for (const url of [
+    'https://example.com/',
+    'https://example.com/a?b=1#frag',
+    'https://sub.example.co.uk:8443/path/to?x=%2F&y=2',
+    'https://example.com/verify?token=abc%3D%3D'
+  ]) {
+    assert.equal(unwrapLink(url), url);
+  }
+  assert.equal(unwrapLink('HTTPS://EXAMPLE.com/Path'), 'https://example.com/Path');
+  // an http redirector wrapping an https target still yields the https target
+  assert.equal(unwrapLink('http://www.google.com/url?q=https://example.com/x'), 'https://example.com/x');
+});
+
 test('codesnap-otp CLI unwrap prints the real destination, supports --json and stdin, and rejects unsafe URLs', () => {
   const wrapped = 'https://www.google.com/url?q=https://github.com/session';
 
