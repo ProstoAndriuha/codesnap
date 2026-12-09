@@ -272,3 +272,19 @@ The verification code will expire in 10 minutes.`
   assert.equal(result.candidate.code, '744185');
 });
 
+test('Fly.io verification mail matches the fly.io login origin but never unrelated *.fly.dev apps', () => {
+  const now = Date.now();
+  const mail = { id: 'fly-otp', from: 'no-reply@fly.io', subject: 'Your verification code', body: 'Enter this verification code to sign in: 382917. It expires in 10 minutes.', timestamp: now - 1000 };
+  for (const origin of ['https://fly.io', 'https://console.fly.io']) {
+    const result = rankCandidates([mail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found');
+    assert.equal(result.candidate.code, '382917');
+  }
+  // A subdomain mail domain still belongs to fly.io.
+  assert.equal(rankCandidates([{ ...mail, from: 'no-reply@mail.fly.io' }], { siteId: 'generic', origin: 'https://fly.io', now }).status, 'found');
+  // *.fly.dev user apps, lookalike origins, and lookalike senders must not match.
+  for (const origin of ['https://myapp.fly.dev', 'https://fly.io.evil.test', 'https://fliy.io']) {
+    assert.equal(rankCandidates([mail], { siteId: 'generic', origin, now }).status, 'none');
+  }
+  assert.equal(rankCandidates([{ ...mail, from: 'no-reply@fly.io.evil.test' }], { siteId: 'generic', origin: 'https://fly.io', now }).status, 'none');
+});
