@@ -74,6 +74,50 @@ test('codesnap-otp CLI extracts codes, generates TOTP, and checks phishing risk'
   assert.equal(JSON.parse(safe.stdout).suspicious, false);
 });
 
+
+test('lib/index.js unwrapLink rejects unsafe schemes and handles malformed redirectors', () => {
+  // data: and file: targets must never be unwrapped
+  assert.equal(unwrapLink('data:text/html,<script>alert(1)</script>'), null);
+  assert.equal(unwrapLink('file:///etc/passwd'), null);
+  // a direct http URL is parsed but not returned (only https passes through)
+  assert.equal(unwrapLink('http://example.com/login'), null);
+  // a redirector pointing at javascript: must be rejected
+  assert.equal(
+    unwrapLink('https://www.google.com/url?q=javascript%3Aalert(1)'),
+    null
+  );
+  // empty and whitespace-only input is rejected
+  assert.equal(unwrapLink(''), null);
+  assert.equal(unwrapLink('   '), null);
+  // uppercase scheme is normalized and passes through
+  assert.equal(unwrapLink('HTTPS://example.com/verify'), 'https://example.com/verify');
+});
+
+test('lib/index.js unwrapLink handles nested redirectors and missing parameters safely', () => {
+  // one level of unwrapping only: a nested Google /url stays a safe https URL
+  assert.equal(
+    unwrapLink('https://www.google.com/url?q=' + encodeURIComponent('https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fx')),
+    'https://www.google.com/url?q=https%3A%2F%2Fexample.com%2Fx'
+  );
+  // Google /url without q/url falls back to the wrapper itself (https)
+  assert.equal(
+    unwrapLink('https://www.google.com/url?usg=abc'),
+    'https://www.google.com/url?usg=abc'
+  );
+  // Yahoo deref without a redirect param falls back to the wrapper itself
+  assert.equal(
+    unwrapLink('https://deref.mail.yahoo.com/other?x=1'),
+    'https://deref.mail.yahoo.com/other?x=1'
+  );
+  // a safe https URL that is not a redirector stays untouched
+  assert.equal(unwrapLink('https://example.com/a?b=1&c=2'), 'https://example.com/a?b=1&c=2');
+  // a redirector whose inner URL is scheme-less cannot be unwrapped to a safe URL
+  assert.equal(
+    unwrapLink('https://www.google.com/url?q=example.com'),
+    null
+  );
+});
+
 test('lib/index.js unwrapLink unwraps redirectors and rejects unsafe targets', () => {
   // Google /url
   assert.equal(
