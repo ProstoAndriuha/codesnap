@@ -959,6 +959,98 @@ export async function listAllTotpCodes(origin = '', siteContext = {}, now = Date
   return { status: 'ok', pinProtected, unlocked: true, count: items.length, items, timeOffsetSeconds: offsetSeconds };
 }
 
+// RFC 4180 CSV: quoted cells may hold commas, newlines and "" escapes.
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === '') {
+      quoted = true;
+    } else if (ch === ',') {
+      row.push(cell); cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+
+function domainHintFromUrl(url) {
+  if (!url) return '';
+  try { return rootDomainOf(new URL(url).hostname); } catch { return ''; }
+}
+
+// Password-manager CSV exports with a header row and a dedicated TOTP column
+// (KeePassXC: Title/Username/URL/TOTP, Bitwarden: name/login_username/login_uri/login_totp).
+// Only the TOTP column is read, so a Base32-looking password is never imported as a secret.
+function parseHeaderedTotpCsv(raw) {
+  const firstLine = raw.split(/\r?\n/, 1)[0];
+  if (!/^"?[^,]*"?(,"?[^,]*"?)+$/.test(firstLine)) return null;
+  const rows = parseCsvRows(raw);
+  if (rows.length < 2) return null;
+  const header = rows[0].map(h => h.trim().toLowerCase());
+  const col = names => header.findIndex(h => names.includes(h));
+  const totpCol = col(['totp', 'otp', 'login_totp']);
+  if (totpCol < 0) return null;
+  const titleCol = col(['title', 'name']);
+  const userCol = col(['username', 'user name', 'login_username']);
+  const urlCol = col(['url', 'login_uri']);
+  return rows.slice(1).map(cells => {
+    const domain = domainHintFromUrl(cells[urlCol]?.trim());
+    return {
+      input: cells[totpCol]?.trim() || '',
+      meta: { issuer: cells[titleCol]?.trim() || domain, account: cells[userCol]?.trim() || '', domain }
+    };
+  }).filter(row => row.input);
+}
+
+function decodeXmlText(value) {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(x?)([0-9a-f]+);/gi, (_, hex, num) => String.fromCodePoint(parseInt(num, hex ? 16 : 10)))
+    .replace(/&amp;/g, '&');
+}
+
+// KeePassXC "Export to XML" (unencrypted KeePass 2.x XML). The TOTP URI is stored
+// in the "otp" string field; older entry versions under <History> are skipped.
+function parseKeePassXml(raw) {
+  const body = raw.replace(/<History>[\s\S]*?<\/History>/g, '');
+  const rows = [];
+  for (const [, entry] of body.matchAll(/<Entry>([\s\S]*?)<\/Entry>/g)) {
+    const fields = {};
+    for (const [, key, value] of entry.matchAll(/<String>\s*<Key>([\s\S]*?)<\/Key>\s*<Value[^>]*?(?:\/>|>([\s\S]*?)<\/Value>)\s*<\/String>/g)) {
+      fields[decodeXmlText(key).trim().toLowerCase()] = decodeXmlText(value ?? '').trim();
+    }
+    if (!fields.otp) continue;
+    const domain = domainHintFromUrl(fields.url);
+    rows.push({ input: fields.otp, meta: { issuer: fields.title || domain, account: fields.username || '', domain } });
+  }
+  return rows;
+}
+
+// Ente Auth's plaintext export appends codeDisplay={"trashed":true,...} to
+// otpauth:// URIs; entries in Ente's trash are not imported.
+function isTrashedEnteUri(uri) {
+  try {
+    const display = new URL(uri).searchParams.get('codeDisplay');
+    return Boolean(display && JSON.parse(display)?.trashed === true);
+  } catch {
+    return false;
+  }
+}
+
 function parseImportItems(rawText, fallback = {}) {
   const raw = String(rawText ?? '').trim();
   if (!raw) throw new Error('TOTP_INVALID_SECRET');
@@ -1058,11 +1150,24 @@ function parseImportItems(rawText, fallback = {}) {
     }
   }
 
+  if (/^<(\?xml|KeePassFile)\b/i.test(raw)) {
+    for (const row of parseKeePassXml(raw)) pushParsed(row.input, row.meta);
+    if (!parsedItems.length) throw new Error('TOTP_IMPORT_EMPTY');
+    return parsedItems;
+  }
+
+  const headeredCsv = parseHeaderedTotpCsv(raw);
+  if (headeredCsv) {
+    for (const row of headeredCsv) pushParsed(row.input, row.meta);
+    if (!parsedItems.length) throw new Error('TOTP_IMPORT_EMPTY');
+    return parsedItems;
+  }
+
   for (const rawLine of raw.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
     if (/^otpauth:\/\/totp/i.test(line)) {
-      pushParsed(line);
+      if (!isTrashedEnteUri(line)) pushParsed(line);
       continue;
     }
     if (/^otpauth-migration:\/\//i.test(line)) {

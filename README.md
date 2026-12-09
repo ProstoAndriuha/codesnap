@@ -12,7 +12,7 @@ Version 1.4.1. Zero backend servers, zero Python, zero helper ZIPs, zero stored 
 - **Free & Pro (`Ed25519` offline license keys `CS1-...`)**: 12 webmail providers (including **Gmail Web**) + up to 5 local 2FA keys + Multi-Cell Paste + Phishing Guard work free offline; **CodeSnap Pro** unlocks Direct Google / Gmail OAuth API, unlimited 2FA (>5) + bulk vault import, 1-click Dual Fill, and Withdraw Check (`$0` server cost — verified purely via `crypto.subtle.verify`).
 - **Gmail**: direct Google OAuth + Gmail API (multiple accounts, Pro), or open Gmail Web tab (Free).
 - **Yandex, Outlook / Hotmail, Yahoo, Mail.ru, Proton Mail, iCloud, Zoho, Rambler, Fastmail, AOL, GMX**: read recent verification codes and activation links locally from open webmail tabs and receive updates while the tab is open — without sharing passwords or using any external server.
-- **Built-in Local Authenticator (TOTP), Offline QR Transfer, Clock Skew Sync & Bulk Import/Export**: full Authenticator view & standalone window with live 30-second pie timers, offline `jsQR` scanner & QR Region Sniper (`🎯`), PC clock skew check/offset (`⏱`), offline `<svg>` QR export to phone (`📱`), and 1-click import/export (Authenticator `.txt`/`.json`, `.2fas`, Aegis, Bitwarden, `otpauth-migration://`, CSV, QR PNG/SVG).
+- **Built-in Local Authenticator (TOTP), Offline QR Transfer, Clock Skew Sync & Bulk Import/Export**: full Authenticator view & standalone window with live 30-second pie timers, offline `jsQR` scanner & QR Region Sniper (`🎯`), PC clock skew check/offset (`⏱`), offline `<svg>` QR export to phone (`📱`), and 1-click import/export (Authenticator `.txt`/`.json`, `.2fas`, Aegis, Bitwarden, Ente Auth, KeePassXC, `otpauth-migration://`, CSV, QR PNG/SVG).
 - **Multi-Account Matching, Dual Fill, Phishing Guard, Smart Paste & Withdrawal Check**: automatically picks the matching 2FA account, splits clipboard codes across 4–8 box OTP forms (`📋 Разложить по ячейкам`), includes opt-in **Withdrawal details check** (`Settings → Withdrawal details check`), manual field picker (`📍`), Smart Grace Wait (`≤ 3s`), and local clone/homograph Phishing Guard.
 - **Quick Hotkey, Context Menu, Mute & Smart Learning**: `Alt+Shift+V` shortcut & right-click menu, 45-second clipboard auto-clear, per-site chip muting, and automatic per-site mailbox learning (`learnedAccounts`).
 - **Optional direct local APIs**: Fastmail JMAP API token (`https://api.fastmail.com/*`) and Outlook Microsoft Graph PKCE (`https://graph.microsoft.com/*`) directly from your browser.
@@ -64,7 +64,9 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 | Aegis (`.json` / plain) | ✅ | — |
 | Bitwarden | ✅ | — |
 | Google Authenticator (`otpauth-migration://`) | ✅ | — |
-| CSV | ✅ | — |
+| Ente Auth (plaintext `otpauth://` export, trashed codes skipped) | ✅ | — |
+| KeePassXC (CSV / XML export, `TOTP` / `otp` field) | ✅ | — |
+| CSV (header with a `TOTP` column, or rows with a Base32 secret) | ✅ | — |
 | QR code (PNG / SVG) | ✅ (scan) | ✅ (SVG) |
 
 ## Install / Update (Browser Extension)

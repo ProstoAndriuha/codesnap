@@ -194,6 +194,118 @@ test('importTotpPayload imports Authenticator .txt/.json, .2fas, Aegis, Bitwarde
   }
 });
 
+async function importedEntries(payload) {
+  await importTotpPayload(payload);
+  return JSON.parse(await exportTotpVault('json')).entries;
+}
+
+test('importTotpPayload imports Ente Auth plaintext exports and skips trashed codes', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const display = value => encodeURIComponent(JSON.stringify(value));
+    const entePayload = [
+      `otpauth://totp/GitHub:dev%40example.com?secret=${SAMPLE_SECRETS.okx1}&issuer=GitHub&algorithm=sha1&digits=6&period=30&codeDisplay=${display({ pinned: true, trashed: false, tags: ['Work'], note: 'a, b & c' })}`,
+      `otpauth://totp/Kraken:old%40example.com?secret=${SAMPLE_SECRETS.okx2}&issuer=Kraken&algorithm=sha1&digits=6&period=30&codeDisplay=${display({ pinned: false, trashed: true, tags: [] })}`,
+      `otpauth://totp/Proton:me%40example.com?secret=${SAMPLE_SECRETS.kcex}&issuer=Proton&algorithm=sha256&digits=8&period=30`,
+      `otpauth://hotp/Counter:me%40example.com?secret=${SAMPLE_SECRETS.czrex}&issuer=Counter&counter=3`
+    ].join('\n');
+
+    const entries = await importedEntries(entePayload);
+    assert.deepEqual(entries.map(e => e.issuer), ['GitHub', 'Proton']);
+    assert.equal(entries[0].account, 'dev@example.com');
+    assert.equal(entries[1].algorithm, 'SHA256');
+    assert.equal(entries[1].digits, 8);
+  } finally {
+    restore();
+  }
+});
+
+test('importTotpPayload reads only the TOTP column of KeePassXC CSV exports', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    // The Password column holds Base32-looking values; they must never become secrets.
+    const keepassCsv = [
+      '"Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"',
+      `"Root/Work","GitHub","dev@example.com","${SAMPLE_SECRETS.czrex}","https://github.com/login","line one`,
+      `line two, with ""quotes""","otpauth://totp/GitHub:dev@example.com?secret=${SAMPLE_SECRETS.okx1}&period=30&digits=6&issuer=GitHub","0","2026-01-01T00:00:00Z","2026-01-01T00:00:00Z"`,
+      `"Root","No 2FA","bob","${SAMPLE_SECRETS.onebullex}","https://example.com","","","0","",""`,
+      `"Root","Bare secret","carol@example.com","hunter2","https://www.kraken.com","","${SAMPLE_SECRETS.kcex}","0","",""`
+    ].join('\r\n');
+
+    const entries = await importedEntries(keepassCsv);
+    assert.equal(entries.length, 2);
+    assert.deepEqual(
+      entries.map(({ issuer, account, secret }) => ({ issuer, account, secret })),
+      [
+        { issuer: 'GitHub', account: 'dev@example.com', secret: SAMPLE_SECRETS.okx1 },
+        { issuer: 'Bare secret', account: 'carol@example.com', secret: SAMPLE_SECRETS.kcex }
+      ]
+    );
+    assert.equal(entries[1].domain, 'kraken.com');
+    assert.ok(!entries.some(e => e.secret === SAMPLE_SECRETS.czrex || e.secret === SAMPLE_SECRETS.onebullex));
+
+    // A CSV export with a TOTP column but no codes reports an empty import.
+    await assert.rejects(
+      () => importTotpPayload('"Group","Title","Username","Password","URL","Notes","TOTP"\n"Root","Site","u","p","","",""'),
+      /TOTP_IMPORT_EMPTY/
+    );
+  } finally {
+    restore();
+  }
+});
+
+test('importTotpPayload imports KeePassXC XML exports and ignores entry history', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const field = (key, value, attrs = '') => `<String><Key>${key}</Key><Value${attrs}>${value}</Value></String>`;
+    const keepassXml = `<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<KeePassFile>
+  <Root>
+    <Group>
+      <Name>Root</Name>
+      <Entry>
+        <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>
+        ${field('Title', 'AT&amp;T')}
+        ${field('UserName', 'dev@example.com')}
+        ${field('Password', SAMPLE_SECRETS.czrex, ' ProtectInMemory="True"')}
+        ${field('URL', 'https://www.att.com/my')}
+        ${field('otp', `otpauth://totp/ATT:dev%40example.com?secret=${SAMPLE_SECRETS.okx1}&amp;period=30&amp;digits=6&amp;issuer=ATT`, ' ProtectInMemory="True"')}
+        <History>
+          <Entry>
+            ${field('Title', 'AT&amp;T (old)')}
+            ${field('otp', `otpauth://totp/ATT:old?secret=${SAMPLE_SECRETS.onebullex}&amp;issuer=ATT`)}
+          </Entry>
+        </History>
+      </Entry>
+      <Entry>
+        ${field('Title', 'No 2FA')}
+        ${field('UserName', 'bob')}
+        ${field('Password', SAMPLE_SECRETS.okx2)}
+        <String><Key>Notes</Key><Value/></String>
+      </Entry>
+    </Group>
+  </Root>
+</KeePassFile>`;
+
+    const entries = await importedEntries(keepassXml);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].issuer, 'ATT');
+    assert.equal(entries[0].account, 'dev@example.com');
+    assert.equal(entries[0].secret, SAMPLE_SECRETS.okx1);
+    assert.equal(entries[0].digits, 6);
+
+    await assert.rejects(
+      () => importTotpPayload('<?xml version="1.0"?><KeePassFile><Root><Group><Entry></Entry></Group></Root></KeePassFile>'),
+      /TOTP_IMPORT_EMPTY/
+    );
+  } finally {
+    restore();
+  }
+});
+
 test('multi-account OKX disambiguates by typed/matched/unique-masked email or returns choose when ambiguous', async () => {
   const mockStorage = makeChromeStorageMock();
   const restore = setupBasicChromeEnv(mockStorage);
