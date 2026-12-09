@@ -42,11 +42,43 @@ const totp = await generateTotpCode(parseTotpInput('otpauth://totp/GitHub:dev@ex
 const phishing = checkPhishingRisk('https://github.com');
 ```
 
-**CLI:**
+**CLI reference** (`npx codesnap-otp`):
+
+| Subcommand | Purpose | Flags |
+|---|---|---|
+| `extract` | Pull verification codes / activation links out of an email (text from stdin) | `--file <path>` read a file instead of stdin, `--origin <url>`, `--from <email>`, `--subject <text>`, `--json` |
+| `totp <otpauth-uri-or-base32>` | Generate the current RFC 6238 TOTP code | `--json` |
+| `phishing <origin-or-url>` | Check an origin/URL for phishing risk; exits non-zero when suspicious | `--json` |
+| `--version`, `--help` | Print the version / usage | — |
+
 ```bash
 echo "Your login code is 482913" | npx codesnap-otp extract
+npx codesnap-otp extract --file email.eml --origin https://github.com --json
 npx codesnap-otp totp "otpauth://totp/GitHub:dev@example.com?secret=JBSWY3DPEHPK3PXP"
 npx codesnap-otp phishing https://github.com --json
+```
+
+TypeScript users get the same API with bundled types (`lib/index.d.ts`):
+
+```ts
+import {
+  extractVerification,
+  generateTotpCode,
+  parseTotpInput,
+  checkPhishingRisk,
+  unwrapLink
+} from 'codesnap-otp';
+import type { EmailMessage, VerificationResult, TotpCodeResult, PhishingCheckResult } from 'codesnap-otp';
+
+const input: EmailMessage = {
+  from: 'GitHub <noreply@github.com>',
+  subject: 'Your GitHub verification code',
+  body: 'Enter this verification code to sign in: 482913. Order #998877.'
+};
+const result: VerificationResult = extractVerification(input, { origin: 'https://github.com' });
+const totp: TotpCodeResult = await generateTotpCode(parseTotpInput('otpauth://totp/...'));
+const risk: PhishingCheckResult = checkPhishingRisk('https://github.com');
+const link: string | null = unwrapLink('https://www.google.com/url?q=https%3A%2F%2Fgithub.com');
 ```
 
 See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready-to-use Playwright + Mailpit E2E recipe.
