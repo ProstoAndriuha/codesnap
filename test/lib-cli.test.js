@@ -108,3 +108,33 @@ test('lib/index.js unwrapLink unwraps redirectors and rejects unsafe targets', (
     'https://na01.safelinks.protection.outlook.com/?data=00'
   );
 });
+
+test('codesnap-otp CLI unwrap prints the real destination, supports --json and stdin, and rejects unsafe URLs', () => {
+  const wrapped = 'https://www.google.com/url?q=https://github.com/session';
+
+  const plain = spawnSync(process.execPath, [cliPath, 'unwrap', wrapped], { encoding: 'utf8' });
+  assert.equal(plain.status, 0, plain.stderr);
+  assert.equal(plain.stdout.trim(), 'https://github.com/session');
+
+  const json = spawnSync(process.execPath, [cliPath, 'unwrap', wrapped, '--json'], { encoding: 'utf8' });
+  assert.equal(json.status, 0, json.stderr);
+  assert.deepEqual(JSON.parse(json.stdout), { input: wrapped, url: 'https://github.com/session' });
+
+  const stdin = spawnSync(process.execPath, [cliPath, 'unwrap'], { input: `${wrapped}
+`, encoding: 'utf8' });
+  assert.equal(stdin.status, 0, stdin.stderr);
+  assert.equal(stdin.stdout.trim(), 'https://github.com/session');
+
+  const unsafe = spawnSync(process.execPath, [cliPath, 'unwrap', 'javascript:alert(1)'], { encoding: 'utf8' });
+  assert.equal(unsafe.status, 2);
+  assert.equal(unsafe.stdout, '');
+  assert.match(unsafe.stderr, /not a safe https/);
+
+  const unsafeJson = spawnSync(process.execPath, [cliPath, 'unwrap', 'https://www.google.com/url?q=http://insecure.example.com/', '--json'], { encoding: 'utf8' });
+  assert.equal(unsafeJson.status, 2);
+  assert.equal(JSON.parse(unsafeJson.stdout).url, null);
+
+  const missing = spawnSync(process.execPath, [cliPath, 'unwrap'], { input: '', encoding: 'utf8' });
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /provide a URL/);
+});

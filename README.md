@@ -47,6 +47,7 @@ const phishing = checkPhishingRisk('https://github.com');
 echo "Your login code is 482913" | npx codesnap-otp extract
 npx codesnap-otp totp "otpauth://totp/GitHub:dev@example.com?secret=JBSWY3DPEHPK3PXP"
 npx codesnap-otp phishing https://github.com --json
+npx codesnap-otp unwrap "https://www.google.com/url?q=https://github.com/session"
 ```
 
 See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready-to-use Playwright + Mailpit E2E recipe.

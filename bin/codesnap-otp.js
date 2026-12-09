@@ -4,7 +4,8 @@ import {
   extractVerification,
   parseTotpInput,
   generateTotpCode,
-  checkPhishingRisk
+  checkPhishingRisk,
+  unwrapLink
 } from '../lib/index.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -16,13 +17,15 @@ Usage:
   codesnap-otp extract [--file <path>] [--origin <url>] [--from <email>] [--subject <text>] [--json]
   codesnap-otp totp <otpauth-uri-or-base32> [--json]
   codesnap-otp phishing <origin-or-url> [--json]
+  codesnap-otp unwrap [<url>] [--json]
   codesnap-otp --version | --help
 
 Examples:
   echo "Your login code is 482913" | codesnap-otp extract
   codesnap-otp extract --file email.txt --origin https://github.com --json
   codesnap-otp totp "otpauth://totp/GitHub:dev@example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub"
-  codesnap-otp phishing https://xn--githb-4ve.com --json`);
+  codesnap-otp phishing https://xn--githb-4ve.com --json
+  codesnap-otp unwrap "https://www.google.com/url?q=https://github.com/session"`);
 }
 
 function parseArgs(argv) {
@@ -117,6 +120,26 @@ async function main() {
     } else {
       console.log(result.suspicious ? `SUSPICIOUS: ${result.reason ?? 'lookalike domain'}` : 'OK');
       if (result.suspicious) process.exitCode = 2;
+    }
+    return;
+  }
+
+  if (command === 'unwrap') {
+    const input = positional[1] || (await readStdin()).trim();
+    if (!input) {
+      console.error('Error: provide a URL to unwrap as an argument or via stdin.');
+      process.exitCode = 1;
+      return;
+    }
+    const url = unwrapLink(input);
+    if (flags['--json']) {
+      console.log(JSON.stringify({ input, url }, null, 2));
+    } else if (url) {
+      console.log(url);
+    }
+    if (!url) {
+      if (!flags['--json']) console.error('Error: not a safe https:// URL after unwrapping.');
+      process.exitCode = 2;
     }
     return;
   }
