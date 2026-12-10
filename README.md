@@ -93,5 +93,13 @@ Contributions are welcome — especially **Firefox Add-ons (AMO) compatibility**
 ## Contributors
 
 <a href="https://github.com/ProstoAndriuha/codesnap/graphs/contributors">
+
+  ## Webmail Tab Troubleshooting
+
+If CodeSnap is not detecting verification codes from your webmail:
+
+- Keep the webmail tab open in the same browser profile where CodeSnap is installed.
+- After installing or updating CodeSnap, refresh the webmail tab once.
+- Open CodeSnap Settings and make sure **Local webmail tab reading** is enabled.
   <img src="https://contrib.rocks/image?repo=ProstoAndriuha/codesnap" alt="Contributors" />
 </a>
