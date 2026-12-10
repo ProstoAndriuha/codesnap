@@ -92,16 +92,16 @@ Contributions are welcome — especially **Firefox Add-ons (AMO) compatibility**
 - First-time contributors: browse [`good first issue`](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue) tasks.
 - Returning contributors: browse [`help wanted`](https://github.com/ProstoAndriuha/codesnap/labels/help%20wanted) and [`firefox`](https://github.com/ProstoAndriuha/codesnap/labels/firefox) issues.
 
-## Contributors
-
-<a href="https://github.com/ProstoAndriuha/codesnap/graphs/contributors">
-
-  ## Webmail Tab Troubleshooting
+## Webmail Tab Troubleshooting
 
 If CodeSnap is not detecting verification codes from your webmail:
 
 - Keep the webmail tab open in the same browser profile where CodeSnap is installed.
 - After installing or updating CodeSnap, refresh the webmail tab once.
 - Open CodeSnap Settings and make sure **Local webmail tab reading** is enabled.
+
+## Contributors
+
+<a href="https://github.com/ProstoAndriuha/codesnap/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=ProstoAndriuha/codesnap" alt="Contributors" />
 </a>
