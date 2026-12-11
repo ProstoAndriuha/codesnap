@@ -1,0 +1,263 @@
+{
+  "appName": {
+    "message": "CodeSnap – Коди з пошти та посилання активації"
+  },
+  "appDescription": {
+    "message": "Знаходьте коди підтвердження та посилання активації в Gmail, Yandex, Outlook, Yahoo, Mail.ru та інших сервісах — 100% локально у вашому браузері."
+  },
+  "tagline": {
+    "message": "Ваші коди з пошти та посилання активації, 100% локально."
+  },
+  "currentWebsite": {
+    "message": "ПОТОЧНИЙ САЙТ"
+  },
+  "checkingPage": {
+    "message": "Перевірка сторінки…"
+  },
+  "lookingForField": {
+    "message": "Пошук поля підтвердження"
+  },
+  "lookingForCode": {
+    "message": "Пошук вашого коду…"
+  },
+  "checkAgain": {
+    "message": "↻ Перевірити ще раз"
+  },
+  "badgeChecking": {
+    "message": "Перевірка"
+  },
+  "badge2fa": {
+    "message": "Додаток 2FA"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "Код із пошти готовий"
+  },
+  "badgeLinkReady": {
+    "message": "Посилання активації"
+  },
+  "badgeFound": {
+    "message": "Поле коду знайдено"
+  },
+  "badgeManual": {
+    "message": "Ручний пошук"
+  },
+  "desc2fa": {
+    "message": "Для цього поля потрібен код із додатка-автентифікатора."
+  },
+  "desc2faRecovery": {
+    "message": "Для цього поля потрібен резервний код або код відновлення."
+  },
+  "desc2faHardware": {
+    "message": "Для цього поля потрібен апаратний ключ або ключ доступу (passkey)."
+  },
+  "descSms": {
+    "message": "Для цього поля потрібен код із SMS-повідомлення."
+  },
+  "descEmail": {
+    "message": "Відповідний код із пошти може з'явитися поруч із полем."
+  },
+  "descLinkPrompt": {
+    "message": "Виявлено сторінку з посиланням підтвердження. Пошук посилання у вашій пошті…"
+  },
+  "descUnknown": {
+    "message": "Перевірте запитане джерело коду перед використанням пошти."
+  },
+  "descManual": {
+    "message": "Поля для коду ще немає. Ви все одно можете шукати коди або посилання активації у своїй пошті."
+  },
+  "tapToInsert": {
+    "message": "Натисніть, щоб вставити ↗"
+  },
+  "tapToCopy": {
+    "message": "Натисніть, щоб скопіювати ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Відкрити посилання підтвердження ↗"
+  },
+  "copyLink": {
+    "message": "Копіювати посилання"
+  },
+  "linkOpened": {
+    "message": "Посилання підтвердження відкрито в новій вкладці."
+  },
+  "codeInserted": {
+    "message": "Код вставлено. Завершіть дію на сайті."
+  },
+  "codeCopied": {
+    "message": "Код скопійовано. Вставте його на сайті."
+  },
+  "gmailAccounts": {
+    "message": "Поштові акаунти"
+  },
+  "chooseAccount": {
+    "message": "Виберіть поштовий акаунт"
+  },
+  "mailProviderLabel": {
+    "message": "Поштовий сервіс"
+  },
+  "allAccounts": {
+    "message": "Усі підключені акаунти"
+  },
+  "connectGmail": {
+    "message": "Підключити пошту"
+  },
+  "removeSelected": {
+    "message": "Видалити вибране"
+  },
+  "connectPrompt": {
+    "message": "Підключіть Gmail або відкрийте будь-яку вкладку вебпошти, щоб знаходити коди та посилання."
+  },
+  "directMailPrivacy": {
+    "message": "100% локально у вашому браузері. Без серверів CodeSnap, без Python-помічників, без надсилання чи видалення листів."
+  },
+  "privacyLink": {
+    "message": "Конфіденційність"
+  },
+  "codesBesideFields": {
+    "message": "Коди поруч із полями"
+  },
+  "autoAppear": {
+    "message": "З'являються автоматично. Натисніть на код, щоб вставити його."
+  },
+  "proHeadline": {
+    "message": "Прямий Gmail OAuth, необмежений 2FA (>5), Dual Fill та перевірка виведення коштів."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Кілька поштових акаунтів"
+  },
+  "proFeatBeside": {
+    "message": "✓ Коди та посилання поруч із полями"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Швидший активний пошук"
+  },
+  "proFeatMatch": {
+    "message": "✓ Розумне зіставлення сайтів"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% локально та без реклами"
+  },
+  "proNote": {
+    "message": "Офлайн-перевірка Ed25519 — 100% локально у вашому браузері, без серверів."
+  },
+  "footerTrust": {
+    "message": "CodeSnap ніколи не надсилає форми та не відкриває посилання автоматично."
+  },
+  "inlineChoose": {
+    "message": "Виберіть лист, який ви запитували"
+  },
+  "inlineJustNow": {
+    "message": "щойно"
+  },
+  "settingsTitle": {
+    "message": "Налаштування"
+  },
+  "inlineFill": {
+    "message": "Вставити"
+  },
+  "inlineOpenLink": {
+    "message": "Відкрити посилання"
+  },
+  "inlineOpenShort": {
+    "message": "Посилання"
+  },
+  "detailedPopupDescription": {
+    "message": "Показувати код, посилання, відправника, акаунт і час поруч із полем."
+  },
+  "inlineChooseShort": {
+    "message": "Вибрати"
+  },
+  "inlineMinutesAgo": {
+    "message": "хв тому"
+  },
+  "inlineExpired": {
+    "message": "Термін дії коду минув. Шукайте знову."
+  },
+  "detailedPopupTitle": {
+    "message": "Детальне спливаюче вікно"
+  },
+  "inlineFailed": {
+    "message": "Не вдалося вставити"
+  },
+  "inlineReview": {
+    "message": "Перевірте відправника та тему перед продовженням"
+  },
+  "inlineLatest": {
+    "message": "ОСТАННІЙ"
+  },
+  "localWebmailTitle": {
+    "message": "Локальні вкладки вебпошти"
+  },
+  "localWebmailDescription": {
+    "message": "Зчитуйте останні коди та посилання активації локально з відкритих вкладок Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL та GMX без паролів."
+  },
+  "localApiOptional": {
+    "message": "Прямий локальний API (відкрита вкладка не потрібна, необов'язково)"
+  },
+  "fastmailTokenLabel": {
+    "message": "API-токен Fastmail (JMAP, лише читання)"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft App Client ID (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Підключити локальний API"
+  },
+  "cmdFillCode": {
+    "message": "Знайти та вставити код підтвердження"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: Знайти та вставити код підтвердження"
+  },
+  "totpTitle": {
+    "message": "2FA-автентифікатор"
+  },
+  "totpAddToggle": {
+    "message": "+ Додати ключ 2FA"
+  },
+  "totpScanPage": {
+    "message": "Сканувати QR / ключ на сторінці"
+  },
+  "totpInputLabel": {
+    "message": "Секрет Base32 або otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "Назва сервісу / сайту"
+  },
+  "totpSave": {
+    "message": "Зберегти 2FA локально"
+  },
+  "dualFillAction": {
+    "message": "⚡ Вставити обидва коди (Пошта + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Обидва коди (Пошта та 2FA) вставлено."
+  },
+  "autoClearTitle": {
+    "message": "Автоочищення буфера обміну"
+  },
+  "autoClearDescription": {
+    "message": "Очищати скопійовані коди підтвердження з буфера обміну через 45 секунд."
+  },
+  "muteThisSite": {
+    "message": "Приховати підказку на цьому сайті"
+  },
+  "unmuteThisSite": {
+    "message": "Увімкнути підказку на цьому сайті"
+  },
+  "muteSiteInline": {
+    "message": "Приховати на цьому сайті"
+  },
+  "inlineExpiredShort": {
+    "message": "Прострочено"
+  },
+  "withdrawCheckTitle": {
+    "message": "Перевірка деталей виведення"
+  },
+  "withdrawCheckDescription": {
+    "message": "Показувати суму та адресу гаманця з листів про виведення коштів поруч із кодом для захисту від підміни адреси."
+  }
+}
