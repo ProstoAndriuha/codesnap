@@ -807,7 +807,7 @@ export function unwrapLink(rawUrl) {
 
   // Redirectors can be nested (for example, Google wrapping Microsoft SafeLinks).
   // Limit traversal so a malicious URL cannot cause an unbounded loop.
-  for (let depth = 0; depth < 5; depth += 1) {
+  for (let depth = 0; depth <= 5; depth += 1) {
     let parsed;
     try {
       parsed = new URL(candidate);
