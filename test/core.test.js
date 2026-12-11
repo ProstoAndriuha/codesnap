@@ -272,3 +272,26 @@ The verification code will expire in 10 minutes.`
   assert.equal(result.candidate.code, '744185');
 });
 
+test('Hugging Face mail matches huggingface.co and hf.co without trusting lookalikes', () => {
+  const now = Date.now();
+  const mail = {
+    id: 'hf-otp',
+    from: 'Hugging Face <noreply@huggingface.co>',
+    subject: 'Your Hugging Face verification code',
+    body: 'Your verification code is 483921. It expires in 10 minutes.',
+    timestamp: now - 1000,
+  };
+  for (const origin of ['https://huggingface.co', 'https://hf.co']) {
+    const result = rankCandidates([mail], { siteId: 'generic', origin, now });
+    assert.equal(result.status, 'found', origin);
+    assert.equal(result.candidate.code, '483921', origin);
+  }
+  for (const origin of ['https://huggingface.co.evil.test', 'https://hf.co.evil.test', 'https://huggingface-login.test']) {
+    assert.equal(rankCandidates([mail], { siteId: 'generic', origin, now }).status, 'none', origin);
+  }
+  assert.equal(
+    rankCandidates([{ ...mail, from: 'noreply@huggingface.co.evil.test' }], { siteId: 'generic', origin: 'https://huggingface.co', now }).status,
+    'none'
+  );
+});
+
