@@ -156,8 +156,10 @@ export function subjectMatches(subject, siteId) {
 
 export function lifetimeSeconds(body) {
   const value = String(body ?? '').slice(0, 3000);
-  const match = /(?:expir(?:es|ing)|valid\s+(?:for|within)|good\s+for|active\s+for|истекает\s+через|действителен\s+(?:в\s+течение|ещ[её])|срок\s+(?:действия\s+)?(?:кода\s+)?истекает\s+через|действует\s+в\s+течение|expiră\s+în|valabil\s+(?:timp\s+de|pentru)|válido\s+(?:durante|por)|caduca\s+en|valable\s+(?:pendant|pour)|gültig\s+(?:für|in)|läuft\s+in|有效期\s*为?)\D{0,25}(\d{1,2})\s*(minutes?|mins?|минут(?:ы|у)?|minute?|minutos?|minuten?|seconds?|secs?|секунд(?:ы|у)?|segundos?|sekunden?|分钟)/i.exec(value);
+  const match = /(?:expir(?:es|ing)|valid\s+(?:for|within)|good\s+for|active\s+for|истекает\s+через|действителен\s+(?:в\s+течение|ещ[её])|срок\s+(?:действия\s+)?(?:кода\s+)?истекает\s+через|действует\s+в\s+течение|expiră\s+în|valabil\s+(?:timp\s+de|pentru)|válido\s+(?:durante|por)|caduca\s+en|valable\s+(?:pendant|pour)|gültig\s+(?:für|in)|läuft\s+in|дійсний\s+(?:протягом|впродовж)|有効期限|有効期間|有效期\s*为?)\D{0,25}(\d{1,2})\s*(minutes?|mins?|минут(?:ы|у)?|minute?|minutos?|minuten?|seconds?|secs?|секунд(?:ы|у)?|segundos?|sekunden?|хвилин|分钟|分)/i.exec(value);
   if (!match) {
+    const reversed = /(\d{1,2})\s*(minutes?|mins?|minuten?|хвилин|分)(?:\s*間)?\s*(?:gültig|дійсний|有効)/i.exec(value);
+    if (reversed) return Math.max(CODE_MAX_AGE_SECONDS, Math.min(SEARCH_WINDOW_SECONDS, Number(reversed[1]) * 60));
     if (/(?:вывод|средств|withdrawal|transfer|payout)/i.test(value)) return Math.min(SEARCH_WINDOW_SECONDS, 600);
     return CODE_MAX_AGE_SECONDS;
   }
@@ -174,7 +176,7 @@ export function isFresh(timestamp, now = Date.now(), maxAgeSeconds = CODE_MAX_AG
   return Number.isFinite(age) && age >= -30_000 && age <= maxAgeSeconds * 1000;
 }
 
-const KEYWORDS = /(?:verification|verify|security|confirm(?:ation)?|one[\s-]*time|authentication|authorization|email\s*code|sign[\s-]*in|log[\s-]*in|\botp\b|\b2fa\b|\bpin\b|passcode|pass\s*code|access\s*code|withdrawal(?:\s*code)?|transfer(?:\s*code)?|payout(?:\s*code)?|код(?:\s*(?:подтверждения|верификации|безопасности|для\s*(?:входа|вывода|доступа)|вывода|авторизации))?|подтверд(?:ите|ение)(?:\s*(?:вывод|вход|действие|операцию))?|одноразов(?:ый|ого)\s*(?:код|пароль)|проверочн(?:ый|ого)\s*код|пароль(?:\s*для\s*(?:входа|вывода))?|пин(?:\s*код)?|введите\s*код|ваш\s*код|verificare|confirmare|securitate|autentificare|código(?:\s*de\s*(?:verificación|confirmación|seguridad|acceso))?|code(?:\s*de\s*(?:vérification|confirmation|sécurité))?|bestätigungscode|sicherheitscode|验证码|提现验证码|\bcode\b)/gi;
+const KEYWORDS = /(?:verification|verify|security|confirm(?:ation)?|one[\s-]*time|authentication|authorization|email\s*code|sign[\s-]*in|log[\s-]*in|\botp\b|\b2fa\b|\bpin\b|passcode|pass\s*code|access\s*code|withdrawal(?:\s*code)?|transfer(?:\s*code)?|payout(?:\s*code)?|код(?:\s*(?:подтверждения|верификации|безопасности|для\s*(?:входа|вывода|доступа)|вывода|авторизации))?|подтверд(?:ите|ение)(?:\s*(?:вывод|вход|действие|операцию))?|одноразов(?:ый|ого)\s*(?:код|пароль)|проверочн(?:ый|ого)\s*код|пароль(?:\s*для\s*(?:входа|вывода))?|пин(?:\s*код)?|введите\s*код|ваш\s*код|verificare|confirmare|securitate|autentificare|código(?:\s*de\s*(?:verificación|confirmación|seguridad|acceso))?|code(?:\s*de\s*(?:vérification|confirmation|sécurité))?|bestätigungscode|sicherheitscode|验证码|提现验证码|認証コード|確認コード|ワンタイムパスワード|\bcode\b)/gi;
 const CODE_PATTERN = /\b(?:\d{4,8}|(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{5,8})\b/g;
 
 function decodeBasicEntities(value) {
@@ -252,6 +254,7 @@ function isExcludedContext(preceding, following) {
     /(?:\+\d[\d\s()–-]{1,15})$/.test(preceding) ||
     /(?:zip|postal|postcode|почтов(?:ый|ого)\s*индекс|индекс)(?:[\s-]*code|[\s-]*код)?(?:\s*(?:is|это|:|=|-|#|no\.?|number|id))*[\s:]*$/i.test(preceding) ||
     /(?:order|tracking|ticket|invoice|receipt|заказ|сч[её]т|uid|user\s*id|txid|tx\s*id|tx|trans(?:action)?\s*id|ref(?:erence)?|account|аккаунт|id|ip|порт|port|amount|sum|сумма|баланс|balance|комиссия|fee|заявк[а-я]*|номер)(?:\s*(?:is|это|:|=|-|#|no\.?|number|id))*[\s:]*$/i.test(preceding) ||
+    /(?:bestellnummer|bestell[-\s]?nr\.?|rechnungsnummer|num[ée]ro\s+de\s+commande|num[ée]ro\s+de\s+facture|n[úu]mero\s+de\s+pedido|n[úu]mero\s+de\s+factura|номер\s+(?:вашого\s+)?замовлення|номер\s+рахунку|注文番号|請求書番号|订单号|订单编号|发票号)(?:\s*(?:lautet|ist|est|es|le|は|是|:|=|-|#|№|n°|no\.?|number|id))*[\s:：]*$/i.test(preceding) ||
     /(?:[$€£¥₹₽₴₸₩₿]\s*|\b(?:usd|eur|rub|usdt|btc|eth|bnb|trx|cny|gbp|cad|aud|uah|pln)\s*)$/i.test(preceding) ||
     /^\s*(?:[.,]\d{2}\b|(?:usd|eur|rub|usdt|btc|eth|bnb|trx|cny|gbp|cad|aud|uah|pln)\b)/i.test(following) ||
     /(?:^\s*\+[\d\s-]{1,5}$)/.test(preceding);
@@ -309,10 +312,10 @@ export function extractCodes(text, options = {}) {
 const UNSUBSCRIBE_OR_LEGAL_URL = /(?:unsubscribe|opt[-_]?out|email[-_]?preferences|manage[-_]?subscriptions?|notification[-_]?settings|view[-_]?in[-_]?browser|privacy[-_\s]*policy|заявлени[ея]\s+о\s+конфиденциальност|конфиденциальност|terms[-_\s]*(?:of[-_\s]*(?:service|use)|and[-_\s]*conditions)|услови[яй]\s+использован|пользовательск[а-я]*\s+соглашени|cookie[-_\s]*policy|help[-_\s]*center|support[-_\s]*center|отписат|отписк|управлени[ея]\s+подписк|поддержк|справк|веб[-_\s]*верси)/i;
 const TRAP_ACTION_TEXT = /(?:\bnot\s+you\b|\bwasn['’]?t\s+you\b|\bdidn['’]?t\s+(?:request|sign|try|attempt|authorize|create)\b|\block\s+(?:your\s+)?account\b|\bfreeze\b|\bdisable\s+(?:your\s+)?account\b|\brevoke\b|\breport\s+(?:this|suspicious|phishing|fraud)\b|\bcancel\s+(?:this|request|login|withdrawal|transfer|order)\b|\bdeny\b|\breject\b|не\s+вы\b|не\s+запрашивал|если\s+вы\s+не|заблокироват|отменит|отклонит|сообщит[еь]\s+о\s+взломе|пожаловат)/i;
 const STATIC_ASSET_EXT = /\.(?:png|jpe?g|gif|svg|webp|ico|css|js|mjs|woff2?|ttf|eot|pdf|mp4|webm|zip)$/i;
-const CTA_LABEL_PATTERN = /(?:verif(?:y|ication)|confirm(?:\s*(?:email|account|login|sign|your))?|activat(?:e|ion)|complete(?:\s*(?:registration|sign|setup))?|magic\s*link|sign\s*in|log\s*in|approve|authoriz(?:e|ation)|accept|continue|get\s*started|open\s*app|подтверд|активир|войти|заверш|верифицир|принять|перейти|открыть)/i;
+const CTA_LABEL_PATTERN = /(?:verif(?:y|ication)|confirm(?:\s*(?:email|account|login|sign|your))?|activat(?:e|ion)|complete(?:\s*(?:registration|sign|setup))?|magic\s*link|sign\s*in|log\s*in|approve|authoriz(?:e|ation)|accept|continue|get\s*started|open\s*app|подтверд|активир|войти|заверш|верифицир|принять|перейти|открыть|bestätig|aktivier|підтверд|актив|vérifi|activer|activar|確認|認証|有効化|确认|验证|激活)/i;
 const ACTION_PATH_PATTERN = /\/(?:verify|confirm|activate|activation|auth|callback|magic|login|signin|sign-in|approve|authorize|validate|email-verification|__\/auth\/action|account\/confirm|users\/confirmation)(?:[/?#]|$)/i;
 const TOKEN_QUERY_OR_PATH = /(?:[?&](?:token|code|key|hash|ticket|otp|oobCode|token_hash|confirmation_token|magic_credential|auth_token|sig|signature|s|t)=[A-Za-z0-9._~-]{8,}|\/[A-Za-z0-9_-]{20,}(?:\/|$))/i;
-const NEARBY_CTA_PATTERN = /(?:click\s+(?:the\s+)?(?:link|button)|tap\s+the\s+button|confirm\s+your\s+email|verify\s+your\s+email|activate\s+your\s+account|sign\s+in\s+to|magic\s+link|перейдите\s+по\s+ссылке|нажмите\s+(?:на\s+)?кнопку|подтвердите\s+(?:адрес|почту|аккаунт|регистрацию)|активируйте)/i;
+const NEARBY_CTA_PATTERN = /(?:click\s+(?:the\s+)?(?:link|button)|tap\s+the\s+button|confirm\s+your\s+email|verify\s+your\s+email|activate\s+your\s+account|sign\s+in\s+to|magic\s+link|перейдите\s+по\s+ссылке|нажмите\s+(?:на\s+)?кнопку|подтвердите\s+(?:адрес|почту|аккаунт|регистрацию)|активируйте|klicken\s+sie\s+(?:auf\s+den\s+)?link|cliquez\s+sur\s+le\s+lien|haz\s+clic\s+en\s+el\s+enlace|перейдіть\s+за\s+посиланням|натисніть\s+(?:на\s+)?посилання|リンクをクリック|点击(?:以下)?(?:的)?链接)/i;
 
 function isPublicHttpsUrl(rawUrl) {
   let parsed;
