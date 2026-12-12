@@ -259,5 +259,14 @@
   },
   "withdrawCheckDescription": {
     "message": "出金メールに記載された金額とウォレットアドレスを認証コードの横に表示し、アドレスの改ざんを見分けやすくします。"
+  },
+  "languageTitle": {
+    "message": "言語"
+  },
+  "languageAuto": {
+    "message": "自動（ブラウザの言語）"
+  },
+  "languageDescription": {
+    "message": "ブラウザの言語を変更せずに、このポップアップで別の言語を使用します。"
   }
 }

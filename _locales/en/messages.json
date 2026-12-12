@@ -259,5 +259,14 @@
   },
   "withdrawCheckDescription": {
     "message": "Show amount and wallet address from withdrawal emails beside the code to protect against address tampering."
+  },
+  "languageTitle": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Auto (browser language)"
+  },
+  "languageDescription": {
+    "message": "Use another language for this popup without changing your browser language."
   }
 }

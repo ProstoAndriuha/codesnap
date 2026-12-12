@@ -3,7 +3,48 @@ import { listAccounts, connectPrimary, connectAdditional, forgetAdditional, desc
 import { LOCAL_MAIL_PROVIDERS } from './local-mail.js';
 
 const $ = id => document.getElementById(id);
-const t = (key, fallback) => (typeof chrome !== 'undefined' && chrome.i18n?.getMessage(key)) || fallback;
+
+// Locales with a _locales/<locale>/messages.json bundle. Keep in sync with
+// popup.html options and the _locales/ directories (asserted in tests).
+const SUPPORTED_UI_LOCALES = ['en', 'ru', 'uk', 'es', 'ja', 'ko'];
+const AUTO_UI_LOCALE = 'auto';
+let selectedUiLocale = AUTO_UI_LOCALE;
+let uiLocaleOverride = null;
+
+function normalizeUiLocale(value) {
+  return SUPPORTED_UI_LOCALES.includes(value) ? value : AUTO_UI_LOCALE;
+}
+
+// Fallback chain: manual override bundle -> chrome.i18n (browser locale,
+// which itself falls back to the default en bundle) -> caller's fallback.
+function getUiLocaleMessage(key) {
+  const entry = uiLocaleOverride?.[key];
+  const message = typeof entry === 'string' ? entry : entry?.message;
+  return typeof message === 'string' && message.trim() ? message : null;
+}
+
+const t = (key, fallback) => getUiLocaleMessage(key)
+  || (typeof chrome !== 'undefined' && chrome.i18n?.getMessage(key))
+  || fallback;
+
+async function loadUiLocale(locale) {
+  selectedUiLocale = normalizeUiLocale(locale);
+  uiLocaleOverride = null;
+  if (selectedUiLocale === AUTO_UI_LOCALE) return null;
+  try {
+    const url = typeof chrome !== 'undefined' && chrome.runtime?.getURL
+      ? chrome.runtime.getURL(`_locales/${selectedUiLocale}/messages.json`)
+      : `../_locales/${selectedUiLocale}/messages.json`;
+    const response = await fetch(url);
+    if (!response?.ok) throw new Error(`Could not load locale ${selectedUiLocale}.`);
+    const data = await response.json();
+    uiLocaleOverride = data && typeof data === 'object' ? data : null;
+  } catch {
+    // Missing/unreadable bundle: keep browser-locale strings (see t()).
+    uiLocaleOverride = null;
+  }
+  return uiLocaleOverride;
+}
 
 let tab;
 let origin;
@@ -139,9 +180,14 @@ function configureProvider() {
 function applyI18n() {
   for (const el of document.querySelectorAll('[data-i18n]')) {
     const key = el.getAttribute('data-i18n');
-    const msg = chrome.i18n?.getMessage(key);
+    // Leave the inline English/default text in place when neither the
+    // override bundle nor chrome.i18n has the key.
+    const msg = getUiLocaleMessage(key) || chrome.i18n?.getMessage(key);
     if (msg) el.textContent = msg;
   }
+  document.documentElement.lang = selectedUiLocale === AUTO_UI_LOCALE
+    ? (chrome.i18n?.getUILanguage?.() || 'en')
+    : selectedUiLocale;
 }
 
 function show(message, retry = false) {
@@ -690,8 +736,12 @@ async function init() {
   applyI18n();
   const manifest = chrome.runtime.getManifest?.();
   if (manifest?.version && $('appVersion')) $('appVersion').textContent = manifest.version;
-  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey']);
+  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey', 'uiLocale']);
   const { autoWatch, detailedPopup, localWebmailEnabled, autoClearClipboard, mutedOrigins } = settings ?? {};
+  selectedUiLocale = normalizeUiLocale(settings?.uiLocale);
+  if ($('uiLocale')) $('uiLocale').value = selectedUiLocale;
+  await loadUiLocale(selectedUiLocale);
+  applyI18n();
   if (settings?.proLicenseKey) {
     await refreshProStatus();
   } else {
@@ -1002,6 +1052,20 @@ $('showWithdrawalDetails')?.addEventListener('change', async () => {
   showWithdrawalDetails = $('showWithdrawalDetails').checked;
   await chrome.storage.local.set({ showWithdrawalDetails });
   if (current) showResult(current);
+});
+
+$('uiLocale')?.addEventListener('change', async () => {
+  const locale = normalizeUiLocale($('uiLocale').value);
+  $('uiLocale').value = locale;
+  await chrome.storage.local.set({ uiLocale: locale });
+  await loadUiLocale(locale);
+  applyI18n();
+  // Re-render strings produced via t() at runtime (not data-i18n attributes).
+  configureProvider();
+  if (origin && siteId) renderFieldStatus();
+  renderMuteControl();
+  if (current) showResult(current);
+  if (origin?.startsWith('https://')) await refreshAccounts();
 });
 
 $('proActivateForm')?.addEventListener('submit', async event => {
