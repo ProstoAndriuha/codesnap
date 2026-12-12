@@ -1,0 +1,4 @@
+# Ephemeral self-signed TLS key fixture used only for local IMAP TLS unit tests
+ignore_paths = [
+  "test/imap.test.js",
+]
