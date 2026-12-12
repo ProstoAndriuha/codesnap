@@ -105,6 +105,22 @@ Manual check: `npm run build`, then `chrome://extensions` → **Developer mode**
 
 ---
 
+## Testing in Firefox
+
+1. Build the Firefox MV3 bundle:
+
+   ```bash
+   npm run build:firefox
+   ```
+
+2. In Firefox, open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on…** and select `dist-firefox/manifest.json`.
+
+After changing code, rebuild and click **Reload** on the CodeSnap card.
+Temporary add-ons are removed when Firefox restarts.
+
+---
+
 ## Security & Architecture Rules
 
 To keep CodeSnap safe for Chrome Web Store and Firefox Add-ons:
