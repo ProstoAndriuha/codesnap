@@ -7,15 +7,17 @@
 
 Manifest V3 browser extension (**Chrome, Edge, Brave & Firefox preview**) and zero-dependency Node.js library/CLI (**`codesnap-otp`**): find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally**. Never submits website forms or opens links without your click.
 
-Version 1.4.1. Zero backend servers, zero Python, zero helper ZIPs, zero stored mail passwords.
+Version 1.5.0. Zero backend servers, zero AI/LLM uploads, zero Python, zero helper ZIPs, zero stored mail passwords.
 
-- **Free & Pro (`Ed25519` offline license keys `CS1-...`)**: 12 webmail providers (including **Gmail Web**) + up to 5 local 2FA keys + Multi-Cell Paste + Phishing Guard work free offline; **CodeSnap Pro** unlocks Direct Google / Gmail OAuth API, unlimited 2FA (>5) + bulk vault import, 1-click Dual Fill, and Withdraw Check (`$0` server cost — verified purely via `crypto.subtle.verify`).
+- **Free & Pro (`Ed25519` offline license keys `CS1-...`)**: 12+ webmail providers (including **Gmail Web**) + up to 5 local 2FA keys + Multi-Cell Paste + Phishing Guard work free offline; **CodeSnap Pro** unlocks Direct Google / Gmail OAuth API, unlimited 2FA (>5) + bulk vault import, 1-click Dual Fill, and Withdraw Check (`$0` server cost — verified purely via `crypto.subtle.verify`).
+- **6 UI Languages with In-Popup Switcher**: English (`en`), Spanish (`es`), Japanese (`ja`), Korean (`ko`), Russian (`ru`), and Ukrainian (`uk`) — switch right inside the popup regardless of browser locale.
 - **Gmail**: direct Google OAuth + Gmail API (multiple accounts, Pro), or open Gmail Web tab (Free).
 - **Yandex, Outlook / Hotmail, Yahoo, Mail.ru, Proton Mail, iCloud, Zoho, Rambler, Fastmail, AOL, GMX**: read recent verification codes and activation links locally from open webmail tabs and receive updates while the tab is open — without sharing passwords or using any external server.
 - **Built-in Local Authenticator (TOTP), Offline QR Transfer, Clock Skew Sync & Bulk Import/Export**: full Authenticator view & standalone window with live 30-second pie timers, offline `jsQR` scanner & QR Region Sniper (`🎯`), PC clock skew check/offset (`⏱`), offline `<svg>` QR export to phone (`📱`), and 1-click import/export (Authenticator `.txt`/`.json`, `.2fas`, Aegis, Bitwarden, Ente Auth, KeePassXC, `otpauth-migration://`, CSV, QR PNG/SVG).
 - **Multi-Account Matching, Dual Fill, Phishing Guard, Smart Paste & Withdrawal Check**: automatically picks the matching 2FA account, splits clipboard codes across 4–8 box OTP forms (`📋 Разложить по ячейкам`), includes opt-in **Withdrawal details check** (`Settings → Withdrawal details check`), manual field picker (`📍`), Smart Grace Wait (`≤ 3s`), and local clone/homograph Phishing Guard.
 - **Quick Hotkey, Context Menu, Mute & Smart Learning**: `Alt+Shift+V` shortcut & right-click menu, 45-second clipboard auto-clear, per-site chip muting, and automatic per-site mailbox learning (`learnedAccounts`).
 - **Optional direct local APIs**: Fastmail JMAP API token (`https://api.fastmail.com/*`) and Outlook Microsoft Graph PKCE (`https://graph.microsoft.com/*`) directly from your browser.
+- **No AI / No LLM Processing**: all email parsing, link unwrapping, and phishing detection run deterministically inside your browser or Node.js process with read-only access and zero external model uploads.
 
 [Website](https://codesnap.fundingbotsecret.pp.ua/) · [Privacy](https://codesnap.fundingbotsecret.pp.ua/privacy.html) · [Support](https://codesnap.fundingbotsecret.pp.ua/support.html) · [Changelog](CHANGELOG.md) · [Releases](https://github.com/ProstoAndriuha/codesnap/releases)
 
@@ -23,7 +25,7 @@ Version 1.4.1. Zero backend servers, zero Python, zero helper ZIPs, zero stored 
 
 ## Use as a Node.js Library & CLI (`codesnap-otp`)
 
-Reuse CodeSnap's contextual email OTP / activation-link parser, Phishing Guard, and RFC 6238 TOTP / `otpauth-migration://` engine directly in **Playwright / Cypress E2E tests**, QA pipelines, or Node.js tools (ESM, TypeScript types included, zero runtime dependencies):
+Reuse CodeSnap's contextual email OTP / activation-link parser, Phishing Guard, zero-dependency `node:tls` IMAP reader, and RFC 6238 TOTP / `otpauth-migration://` engine directly in **Playwright / Cypress E2E tests**, QA pipelines, or Node.js tools (ESM, TypeScript types included, zero runtime dependencies):
 
 ```js
 import { extractVerification, generateTotpCode, parseTotpInput, checkPhishingRisk } from 'codesnap-otp';
@@ -83,6 +85,45 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 ## Development
 
 Node.js 20+: `npm ci`, `npm run lint`, `npm test`, `npm run build`, `npm run browser-smoke`, `npm run build:firefox`. `npm run release:chrome` builds `dist/`, updates `CodeSnap-Chrome`, and writes `CodeSnap-Chrome.zip`.
+
+## Roadmap
+
+Track progress and pick up tasks directly in GitHub Issues:
+
+### Browser Extension (UX & Security)
+- [ ] **Pause for 1 hour (Snooze)** ([#181](https://github.com/ProstoAndriuha/codesnap/issues/181))
+- [ ] **Recent Emails plain-text fallback tab** ([#182](https://github.com/ProstoAndriuha/codesnap/issues/182))
+- [ ] **Email snippet & full unwrapped URL preview before opening links** ([#183](https://github.com/ProstoAndriuha/codesnap/issues/183))
+- [ ] **First-run consent welcome screen** ([#184](https://github.com/ProstoAndriuha/codesnap/issues/184))
+- [ ] **System / Light / Dark theme toggle** ([#185](https://github.com/ProstoAndriuha/codesnap/issues/185))
+- [ ] **Optional sound & desktop notifications + configurable polling (5–60s)** ([#186](https://github.com/ProstoAndriuha/codesnap/issues/186))
+- [ ] **Strict CSP hardening (`object-src 'none'; base-uri 'none'; form-action 'none'`)** ([#188](https://github.com/ProstoAndriuha/codesnap/issues/188))
+- [ ] **Optional zero-OAuth Gmail Atom feed mode** ([#189](https://github.com/ProstoAndriuha/codesnap/issues/189))
+- [ ] **Explicit mailbox/account label on code cards** ([#190](https://github.com/ProstoAndriuha/codesnap/issues/190))
+- [ ] **Global site allowlist / blocklist in Settings** ([#191](https://github.com/ProstoAndriuha/codesnap/issues/191))
+- [ ] **Opt-in toolbar badge showing latest OTP** ([#192](https://github.com/ProstoAndriuha/codesnap/issues/192))
+- [ ] **Move/encrypt `localApiAccounts` tokens out of plain `chrome.storage.local`** ([#193](https://github.com/ProstoAndriuha/codesnap/issues/193))
+- [ ] **Static XSS sink check & `npm audit` in CI** ([#194](https://github.com/ProstoAndriuha/codesnap/issues/194))
+- [ ] **Offline printable / PDF 2FA Backup Sheet with QR codes** ([#205](https://github.com/ProstoAndriuha/codesnap/issues/205))
+- [ ] **Gentle review prompt after 5 successful fills** ([#206](https://github.com/ProstoAndriuha/codesnap/issues/206))
+
+### Algorithms & Sync
+- [ ] **Track already-used codes (`usedCodes`) on resend** ([#195](https://github.com/ProstoAndriuha/codesnap/issues/195))
+- [ ] **Gmail HTTP `403` `rateLimit` / `quotaExceeded` cooldown backoff** ([#196](https://github.com/ProstoAndriuha/codesnap/issues/196))
+- [ ] **Incremental sync via Gmail History API (`historyId`)** ([#197](https://github.com/ProstoAndriuha/codesnap/issues/197))
+- [ ] **Reliable fail-open Smart Polling** ([#198](https://github.com/ProstoAndriuha/codesnap/issues/198))
+
+### Firefox & Mobile
+- [ ] **Firefox MV3 release on AMO** ([`firefox` label](https://github.com/ProstoAndriuha/codesnap/labels/firefox), [#99](https://github.com/ProstoAndriuha/codesnap/issues/99), [#120](https://github.com/ProstoAndriuha/codesnap/issues/120)–[#126](https://github.com/ProstoAndriuha/codesnap/issues/126))
+- [ ] **Firefox for Android (`gecko_android`) support** ([#202](https://github.com/ProstoAndriuha/codesnap/issues/202))
+
+### `codesnap-otp` Library, CLI & Web Tools
+- [x] **Zero-dependency `node:tls` IMAP mailbox reader** (merged via [#175](https://github.com/ProstoAndriuha/codesnap/pull/175))
+- [ ] **`otpAfter()` / `waitForVerification()` async helper** ([#199](https://github.com/ProstoAndriuha/codesnap/issues/199))
+- [ ] **Zero-dependency Mailpit & MailHog REST adapters** ([#200](https://github.com/ProstoAndriuha/codesnap/issues/200))
+- [ ] **Ranked `codes[]` & `links[]` candidate arrays** ([#201](https://github.com/ProstoAndriuha/codesnap/issues/201))
+- [ ] **Reusable GitHub Action & Playwright fixture** ([#203](https://github.com/ProstoAndriuha/codesnap/issues/203))
+- [ ] **Client-side OTP Parser Tester & 2FA Migration Converter page** ([#204](https://github.com/ProstoAndriuha/codesnap/issues/204))
 
 ## Contributing
 
