@@ -298,3 +298,48 @@ test('DigitalOcean preset links DigitalOcean sign-in pages with DigitalOcean mai
     assert.equal(rankCandidates([digitaloceanMail], { siteId: 'generic', origin, now }).status, 'none', origin);
   }
 });
+
+test('Cursor preset links Cursor sign-in pages with Cursor mail but not lookalikes', () => {
+const now = Date.now();
+const cursorMail = {
+id: 'cursor-1',
+from: 'Cursor <noreply@mail.cursor.com>',
+subject: 'Your Cursor verification code',
+body: 'Use this code to sign in to Cursor: 614829',
+timestamp: now - 2000
+};
+for (const origin of ['https://cursor.com', 'https://cursor.sh']) {
+const result = rankCandidates([cursorMail], { siteId: 'generic', origin, now });
+assert.equal(result.status, 'found', origin);
+assert.equal(result.candidate.code, '614829', origin);
+}
+for (const origin of ['https://cursor.com.evil.test', 'https://cursor-login.test']) {
+assert.equal(rankCandidates([cursorMail], { siteId: 'generic', origin, now }).status, 'none', origin);
+}
+});
+
+test('Auth0/Okta preset links Auth0 and Okta sign-in pages with Auth0/Okta mail but not lookalikes', () => {
+const now = Date.now();
+const auth0Mail = {
+id: 'auth0-1',
+from: 'Auth0 <noreply@auth0.com>',
+subject: 'Your Auth0 verification code',
+body: 'Verification code: 729154',
+timestamp: now - 2000
+};
+const oktaMail = {
+id: 'okta-1',
+from: 'Okta <noreply@okta.com>',
+subject: 'Your Okta verification code',
+body: 'Verification code: 583910',
+timestamp: now - 2000
+};
+const auth0Result = rankCandidates([auth0Mail], { siteId: 'generic', origin: 'https://auth0.com', now });
+assert.equal(auth0Result.status, 'found', 'https://auth0.com');
+assert.equal(auth0Result.candidate.code, '729154', 'https://auth0.com');
+const oktaResult = rankCandidates([oktaMail], { siteId: 'generic', origin: 'https://okta.com', now });
+assert.equal(oktaResult.status, 'found', 'https://okta.com');
+assert.equal(oktaResult.candidate.code, '583910', 'https://okta.com');
+assert.equal(rankCandidates([auth0Mail], { siteId: 'generic', origin: 'https://auth0.com.evil.test', now }).status, 'none', 'https://auth0.com.evil.test');
+assert.equal(rankCandidates([oktaMail], { siteId: 'generic', origin: 'https://okta-login.test', now }).status, 'none', 'https://okta-login.test');
+});
