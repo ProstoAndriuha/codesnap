@@ -863,6 +863,13 @@ test('unwrapLink resolves Google, SafeLinks, Yahoo and GMX redirectors and rejec
     // A plain non-redirector URL passes through untouched
     assert.equal(api.unwrapLink('https://example.com/plain'), 'https://example.com/plain');
 
+    // Nested redirectors are followed to the final destination
+    const inner = `https://na01.safelinks.protection.outlook.com/?url=${encodeURIComponent('https://example.com/verify')}`;
+    assert.equal(
+      api.unwrapLink(`https://www.google.com/url?q=${encodeURIComponent(inner)}`),
+      'https://example.com/verify',
+    );
+
     // Unsafe targets are rejected
     assert.equal(api.unwrapLink('https://www.google.com/url?q=http%3A%2F%2Finsecure.example.com%2F'), null);
     assert.equal(api.unwrapLink('javascript:alert(1)'), null);
@@ -936,6 +943,16 @@ test('CodeSnapWebmail.unwrapLink and the library unwrapLink agree on the same in
     'ftp://example.com/x',
     'not a url'
   ];
+  // Nested redirectors: wrap a destination in a Google redirect `hops` times.
+  const wrap = (url, hops) => hops ? wrap(`https://www.google.com/url?q=${encodeURIComponent(url)}`, hops - 1) : url;
+  const safeLink = `https://na01.safelinks.protection.outlook.com/?url=${encodeURIComponent('https://example.com/verify')}`;
+  battery.push(
+    wrap(safeLink, 1),
+    wrap('https://example.com/five', 5),
+    wrap('https://example.com/six', 6),
+    wrap('http://insecure.example.com/', 2),
+    wrap('javascript:alert(1)', 2),
+  );
   try {
     for (const raw of battery) {
       assert.equal(api.unwrapLink(raw), libUnwrap(raw), `mismatch for ${raw}`);

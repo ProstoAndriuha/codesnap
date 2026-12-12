@@ -159,24 +159,32 @@ globalThis.CodeSnapWebmail = (() => {
   }
 
   function unwrapLink(rawUrl) {
-    let parsed;
-    try { parsed = new URL(rawUrl); } catch { return null; }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    const host = parsed.hostname.toLowerCase();
     let candidate = rawUrl;
-    if ((host === 'www.google.com' || host === 'google.com') && parsed.pathname === '/url') {
-      candidate = parsed.searchParams.get('q') || parsed.searchParams.get('url') || rawUrl;
-    } else if (host.endsWith('.safelinks.protection.outlook.com')) {
-      candidate = parsed.searchParams.get('url') || rawUrl;
-    } else if (host.endsWith('mail.yahoo.com') || host.endsWith('deref-gmx.com') || host.endsWith('deref-mail.com')) {
-      candidate = parsed.searchParams.get('redirectUrl') || parsed.searchParams.get('url') || parsed.searchParams.get('u') || rawUrl;
+    // Redirectors can be nested (for example, Google wrapping SafeLinks).
+    // Mirrors unwrapLink in core.js: at most five hops, HTTPS targets only.
+    for (let depth = 0; depth <= 5; depth += 1) {
+      let parsed;
+      try { parsed = new URL(candidate); } catch { return null; }
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+      const host = parsed.hostname.toLowerCase();
+      let target = null;
+      if ((host === 'www.google.com' || host === 'google.com') && parsed.pathname === '/url') {
+        target = parsed.searchParams.get('q') || parsed.searchParams.get('url');
+      } else if (host.endsWith('.safelinks.protection.outlook.com')) {
+        target = parsed.searchParams.get('url');
+      } else if (host.endsWith('mail.yahoo.com') || host.endsWith('deref-gmx.com') || host.endsWith('deref-mail.com')) {
+        target = parsed.searchParams.get('redirectUrl') || parsed.searchParams.get('url') || parsed.searchParams.get('u');
+      }
+      if (!target) return parsed.protocol === 'https:' ? parsed.href : null;
+      try {
+        const resolved = new URL(target);
+        if (resolved.protocol !== 'https:') return null;
+        candidate = resolved.href;
+      } catch {
+        return null;
+      }
     }
-    try {
-      const resolved = new URL(candidate);
-      return resolved.protocol === 'https:' ? resolved.href : null;
-    } catch {
-      return null;
-    }
+    return null;
   }
 
   const localizedMonths = {
