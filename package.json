@@ -1,6 +1,6 @@
 {
   "name": "codesnap-otp",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Zero-dependency contextual email OTP & activation link extractor, Phishing Guard, and RFC 6238 TOTP / 2FA migration parser (plus Chrome & Firefox MV3 browser extension).",
   "license": "MIT",
   "type": "module",

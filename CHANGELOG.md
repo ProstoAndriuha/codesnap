@@ -4,13 +4,15 @@ All notable changes to **CodeSnap** are documented in this file.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-12
+
 ### Added
-- **Zero-dependency Node.js library & CLI (`codesnap-otp`)**: exported contextual email OTP/activation-link extraction, Phishing Guard, and RFC 6238 TOTP / 2FA migration parsing via `lib/index.js`, TypeScript definitions (`lib/index.d.ts`), CLI (`bin/codesnap-otp.js`), and Playwright + Mailpit E2E example (`examples/playwright-mailpit.js`).
-- **New UI translations**: Spanish (`es`), Korean (`ko`), and Japanese (`ja`).
-- **New webmail selector profiles**: Fastmail (`fastmail`) and AOL Mail (`aol`), plus localized relative & absolute timestamp parsing for DE/FR/ES/PL/UK/TR.
-- **New ecosystem domain presets**: Atlassian (Jira / Confluence / Bitbucket), Linear, Sentry, Twilio / SendGrid, Railway / Render, Shopify, Netlify, and DigitalOcean.
-- **Security hardening**: upgraded PBKDF2 to 600,000 iterations for new PIN-protected 2FA vaults (backwards-compatible with legacy vaults) and added inline confirmation warning before exporting unencrypted 2FA secrets.
-- **Testing & CI**: expanded unit tests for `unwrapLink`, `otpauth-migration://`, Phishing Guard IDN/homograph detection, nested HTML table links, and hyphenated/alphanumeric OTP codes; added `Contributor Limits` workflow and updated `CONTRIBUTING.md`.
+- **Zero-dependency Node.js library & CLI (`codesnap-otp`)**: exported contextual email OTP/activation-link extraction, Phishing Guard, and RFC 6238 TOTP / 2FA migration parsing via `lib/index.js`, TypeScript definitions (`lib/index.d.ts`), CLI (`bin/codesnap-otp.js` including `unwrap`), and Playwright + Mailpit E2E example (`examples/playwright-mailpit.js`).
+- **New UI translations**: Spanish (`es`), Korean (`ko`), Japanese (`ja`), and Ukrainian (`uk`).
+- **New webmail selector profiles**: Fastmail (`fastmail`), AOL Mail (`aol`), and GMX / Mail.com (`gmx`), plus localized relative & absolute timestamp parsing for DE/FR/ES/PL/UK/TR.
+- **2FA import & ecosystem presets**: added Ente Auth plaintext and KeePassXC CSV/XML export import; added Atlassian (Jira / Confluence / Bitbucket), Linear, Sentry, Twilio / SendGrid, Railway / Render, Shopify, Netlify, and DigitalOcean domain matching presets.
+- **Security hardening**: upgraded PBKDF2 to 600,000 iterations for new PIN-protected 2FA vaults (backwards-compatible with legacy vaults), hardened `unwrapLink()` for nested redirectors with HTTPS enforcement at every hop, and added inline confirmation warning before exporting unencrypted 2FA secrets.
+- **Testing & CI**: added TypeScript public API typecheck in CI, expanded unit tests for `unwrapLink`, `otpauth-migration://`, Phishing Guard IDN/homograph detection, nested HTML table links, and hyphenated/alphanumeric OTP codes; added `Contributor Limits` workflow and updated `CONTRIBUTING.md` & `README.md`.
 
 ### Fixed
 - **Webmail**: kept the 4 newest expanded messages in Gmail threads, improved Outlook selector & row-label parsing, and rejected localized old units before the clock fallback.
