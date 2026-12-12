@@ -66,6 +66,7 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 | Google Authenticator (`otpauth-migration://`) | ✅ | — |
 | Ente Auth (plaintext `otpauth://` export, trashed codes skipped) | ✅ | — |
 | KeePassXC (CSV / XML export, `TOTP` / `otp` field) | ✅ | — |
+| Raivo OTP (JSON export) | ✅ | — |
 | CSV (header with a `TOTP` column, or rows with a Base32 secret) | ✅ | — |
 | QR code (PNG / SVG) | ✅ (scan) | ✅ (SVG) |
 
