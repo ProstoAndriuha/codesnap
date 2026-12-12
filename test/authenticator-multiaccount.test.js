@@ -813,4 +813,43 @@ test('importTotpPayload accepts Authenticator.cc numeric type 1 (TOTP), skips HO
   } finally {
     restore();
   }
-});
+})
+
+test('importTotpPayload imports Raivo OTP JSON exports and skips HOTP entries', async () => {
+  const mockStorage = makeChromeStorageMock();
+const restore = setupBasicChromeEnv(mockStorage);
+  try {
+const raivoJson = JSON.stringify([
+{
+kind: 'TOTP',
+issuer: 'GitHub',
+account: 'dev@example.com',
+secret: 'JBSWY3DPEHPK3PXP',
+algorithm: 'SHA1',
+digits: '6',
+timer: '30'
+},
+{
+kind: 'HOTP',
+issuer: 'Legacy',
+account: 'old@example.com',
+secret: 'JBSWY3DPEHPK3PXP',
+algorithm: 'SHA1',
+digits: '6',
+counter: '0'
+}
+]);
+  const res = await importTotpPayload(raivoJson);
+assert.equal(res.imported, 1);
+assert.equal(res.total, 1);
+
+const listed = await listAllTotpCodes('https://github.com');
+assert.equal(listed.count, 1);
+assert.equal(listed.items[0].issuer, 'GitHub');
+assert.equal(listed.items[0].account, 'dev@example.com');
+assert.equal(listed.items[0].digits, 6);
+assert.equal(listed.items[0].period, 30);
+} finally {
+  restore();
+}
+});  ;
