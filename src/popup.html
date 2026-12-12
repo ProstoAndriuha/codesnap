@@ -131,6 +131,19 @@
 
     <section class="card settings-card">
       <details><summary data-i18n="settingsTitle">Settings</summary>
+        <div class="setting-locale">
+          <label for="uiLocale" data-i18n="languageTitle">Language</label>
+          <select id="uiLocale" name="uiLocale" aria-label="Language">
+            <option value="auto" data-i18n="languageAuto" selected>Auto (browser language)</option>
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="uk">Українська</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+          <small data-i18n="languageDescription">Use another language for this popup without changing your browser language.</small>
+        </div>
         <label class="setting-check"><input id="localWebmailEnabled" type="checkbox" checked><span><strong data-i18n="localWebmailTitle">Local webmail tabs</strong><small data-i18n="localWebmailDescription">Read recent codes and activation links locally from open Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL and GMX tabs without passwords.</small></span></label>
         <label class="setting-check"><input id="detailedPopup" type="checkbox"><span><strong data-i18n="detailedPopupTitle">Detailed popup</strong><small data-i18n="detailedPopupDescription">Show code, link, sender, account and time beside the field.</small></span></label>
         <label class="setting-check"><input id="autoClearClipboard" type="checkbox" checked><span><strong data-i18n="autoClearTitle">Auto-clear clipboard</strong><small data-i18n="autoClearDescription">Clear copied verification codes from clipboard after 45 seconds.</small></span></label>

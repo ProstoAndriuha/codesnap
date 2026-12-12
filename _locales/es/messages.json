@@ -259,5 +259,14 @@
   },
   "withdrawCheckDescription": {
     "message": "Mostrar monto y dirección de billetera de correos de retiro junto al código para proteger contra manipulación de direcciones."
+  },
+  "languageTitle": {
+    "message": "Idioma"
+  },
+  "languageAuto": {
+    "message": "Automático (idioma del navegador)"
+  },
+  "languageDescription": {
+    "message": "Usar otro idioma para esta ventana sin cambiar el idioma del navegador."
   }
 }
