@@ -107,6 +107,27 @@ test('lib/index.js unwrapLink unwraps redirectors and rejects unsafe targets', (
     unwrapLink('https://na01.safelinks.protection.outlook.com/?data=00'),
     'https://na01.safelinks.protection.outlook.com/?data=00'
   );
+  // Google wrapper without a destination is preserved safely.
+  assert.equal(
+    unwrapLink('https://www.google.com/url?sa=t'),
+    'https://www.google.com/url?sa=t'
+  );
+  // Unsafe redirect schemes must never be returned.
+  for (const scheme of ['javascript:alert(1)', 'data:text/html,unsafe', 'file:///etc/passwd']) {
+    assert.equal(unwrapLink(`https://www.google.com/url?q=${encodeURIComponent(scheme)}`), null);
+  }
+  // Malformed redirect values are rejected.
+  assert.equal(unwrapLink('https://www.google.com/url?q=%'), null);
+  // Nested redirectors are followed until the HTTPS destination is reached.
+  const nested = 'https://www.google.com/url?q=' + encodeURIComponent(
+    'https://na01.safelinks.protection.outlook.com/?url=' + encodeURIComponent('https://example.com/verify')
+  );
+  assert.equal(unwrapLink(nested), 'https://example.com/verify');
+  // An unsafe scheme in an inner redirector is also rejected.
+  const nestedUnsafe = 'https://www.google.com/url?q=' + encodeURIComponent(
+    'https://na01.safelinks.protection.outlook.com/?url=' + encodeURIComponent('file:///etc/passwd')
+  );
+  assert.equal(unwrapLink(nestedUnsafe), null);
 });
 
 test('codesnap-otp CLI unwrap prints the real destination, supports --json and stdin, and rejects unsafe URLs', () => {
