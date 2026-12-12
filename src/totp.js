@@ -1113,6 +1113,8 @@ function parseImportItems(rawText, fallback = {}) {
         const list = Array.isArray(data.entries) ? data.entries : data;
         for (const entry of list) {
           if (!entry || typeof entry !== 'object') continue;
+          if (entry.kind && String(entry.kind).toUpperCase() !== 'TOTP') continue;
+          if (entry.type && String(entry.type).toUpperCase() === 'HOTP') continue;
           const secretInput = entry.uri || entry.totp || entry.secret;
           if (!secretInput) continue;
           pushParsed(secretInput, {
@@ -1121,8 +1123,8 @@ function parseImportItems(rawText, fallback = {}) {
             domain: entry.domain || '',
             explicitDomain: entry.domain || '',
             algorithm: entry.algorithm,
-            digits: entry.digits,
-            period: entry.period
+            digits: entry.digits != null ? Number(entry.digits) : undefined,
+            period: entry.period != null ? Number(entry.period) : (entry.timer != null ? Number(entry.timer) : undefined)
           });
         }
       } else {
