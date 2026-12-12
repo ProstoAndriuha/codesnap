@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { siteForOrigin, trustedOrigin, senderMatches, subjectMatches, extractCodes, isFresh, rankCandidates, siteIdentity, lifetimeSeconds, candidateIsFresh } from '../src/core.js';
+import { siteForOrigin, extractWithdrawalInfo, trustedOrigin, senderMatches, subjectMatches, extractCodes, isFresh, rankCandidates, siteIdentity, lifetimeSeconds, candidateIsFresh } from '../src/core.js';
 
 test('Microsoft single-use mail matches its separate login domain without trusting lookalikes', () => {
   const now = Date.now();
@@ -272,3 +272,71 @@ The verification code will expire in 10 minutes.`
   assert.equal(result.candidate.code, '744185');
 });
 
+test('extractWithdrawalInfo extracts EVM address and USDT amount', () => {
+  const info = extractWithdrawalInfo(
+    'Withdrawal Confirmation',
+    'You are withdrawing 250.50 USDT to 0x71C7656EC7ab88b098defB751B7401B5f6d8976F.'
+  );
+  assert.equal(info.amount, '250.50');
+  assert.equal(info.currency, 'USDT');
+  assert.equal(info.address, '0x71C7656EC7ab88b098defB751B7401B5f6d8976F');
+  assert.equal(info.addressShort, '0x71C7…976F');
+  assert.ok(info.summary.includes('250.50 USDT'));
+});
+
+test('extractWithdrawalInfo extracts Bitcoin Bech32 address and BTC amount', () => {
+  const info = extractWithdrawalInfo(
+    'Confirm your BTC withdrawal',
+    'Amount: 0.045 BTC\nDestination: bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
+  );
+  assert.equal(info.amount, '0.045');
+  assert.equal(info.currency, 'BTC');
+  assert.equal(info.address, 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh');
+});
+
+test('extractWithdrawalInfo extracts TRON address and comma-formatted USDT amount', () => {
+  const info = extractWithdrawalInfo(
+    'USDT Payout Request',
+    'Payout of 1,250 USDT to TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE'
+  );
+  assert.equal(info.amount, '1250');
+  assert.equal(info.currency, 'USDT');
+  assert.equal(info.address, 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE');
+});
+
+test('extractWithdrawalInfo extracts Solana address after Wallet address label', () => {
+  const info = extractWithdrawalInfo(
+    'Withdrawal Request',
+    'Amount: 12.5 SOL\nWallet address: 7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'
+  );
+  assert.equal(info.amount, '12.5');
+  assert.equal(info.currency, 'SOL');
+  assert.equal(info.address, '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU');
+});
+
+test('extractWithdrawalInfo extracts Russian withdrawal email details', () => {
+  const info = extractWithdrawalInfo(
+    'Подтверждение вывода средств',
+    'Сумма вывода: 150,25 USDT на адрес 0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B'
+  );
+  assert.equal(info.amount, '150.25');
+  assert.equal(info.currency, 'USDT');
+  assert.equal(info.address, '0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B');
+});
+
+test('extractWithdrawalInfo returns null for non-withdrawal, missing details, and null/undefined inputs', () => {
+  assert.equal(
+    extractWithdrawalInfo('Verify your login', 'Your login verification code is 123456.'),
+    null
+  );
+  assert.equal(
+    extractWithdrawalInfo('Sign up confirmation', 'Welcome! Confirm your email with code 654321.'),
+    null
+  );
+  assert.equal(
+    extractWithdrawalInfo('Withdrawal Notice', 'Please review your recent account activity.'),
+    null
+  );
+  assert.equal(extractWithdrawalInfo(null, null), null);
+  assert.equal(extractWithdrawalInfo(undefined, undefined), null);
+});
