@@ -6,6 +6,12 @@ import {
   checkPhishingRisk,
   parseTotpInput,
   generateTotpCode,
+  IMAP_PROVIDERS,
+  ImapClient,
+  resolveImapServer,
+  parseRfc822Message,
+  readImapMailbox,
+  fetchImapVerification,
 } from '../lib/index.js';
 import type {
   EmailMessage,
@@ -15,6 +21,11 @@ import type {
   TotpCodeResult,
   VerificationResult,
   ActionLink,
+  ImapClientOptions,
+  ImapServer,
+  ImapVerificationResult,
+  MailboxMessage,
+  ParsedMimeMessage,
 } from '../lib/index.js';
 
 // Consumer-style smoke usage of the public TypeScript surface. This file is
@@ -65,3 +76,20 @@ async function makeCode(): Promise<TotpCodeResult> {
 }
 
 export { code, codes, links, ranked, status, risk, suspicious, secret, makeCode };
+
+const imapServer: ImapServer = resolveImapServer('gmail');
+const gmailHost: string = IMAP_PROVIDERS.gmail.host;
+const imapOptions: ImapClientOptions = { host: imapServer.host, port: imapServer.port };
+const imapClient: ImapClient = new ImapClient(imapOptions);
+const parsedMime: ParsedMimeMessage = parseRfc822Message('From: a@b.c\r\nSubject: hi\r\n\r\ncode 123456');
+
+async function readMailbox(): Promise<MailboxMessage[]> {
+  const mailbox = await readImapMailbox({ email: 'dev@example.com', password: 'app-password', provider: 'gmail' });
+  return mailbox.messages;
+}
+
+async function readImapCode(): Promise<ImapVerificationResult> {
+  return fetchImapVerification({ email: 'dev@example.com', password: 'app-password', host: 'imap.example.com', origin: 'https://github.com' });
+}
+
+export { imapServer, gmailHost, imapClient, parsedMime, readMailbox, readImapCode };

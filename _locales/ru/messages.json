@@ -274,5 +274,14 @@
   },
   "themeDark": {
     "message": "Тёмная"
+  },
+  "languageTitle": {
+    "message": "Язык"
+  },
+  "languageAuto": {
+    "message": "Авто (язык браузера)"
+  },
+  "languageDescription": {
+    "message": "Использовать другой язык для этого окна, не меняя язык браузера."
   }
 }

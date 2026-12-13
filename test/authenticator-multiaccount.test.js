@@ -108,11 +108,11 @@ test('importTotpPayload imports Authenticator .txt/.json, .2fas, Aegis, Bitwarde
     ].join('\n');
 
     const firstImport = await importTotpPayload(txtPayload, {}, 1_700_000_000_000);
-    assert.deepEqual(firstImport, { ok: true, imported: 5, updated: 0, total: 5 });
+    assert.deepEqual(firstImport, { ok: true, imported: 5, updated: 0, skipped: 0, total: 5 });
 
     // Re-importing same accounts deduplicates cleanly
     const reImport = await importTotpPayload(txtPayload, {}, 1_700_000_000_000);
-    assert.deepEqual(reImport, { ok: true, imported: 0, updated: 5, total: 5 });
+    assert.deepEqual(reImport, { ok: true, imported: 0, updated: 5, skipped: 0, total: 5 });
 
     const hints = mockStorage.localData.totpSiteHints ?? [];
     const okx1Hint = hints.find(h => h.accountEmail === 'tomaandreioff@gmail.com');
@@ -133,7 +133,7 @@ test('importTotpPayload imports Authenticator .txt/.json, .2fas, Aegis, Bitwarde
     mockStorage.localData.totpVault = null;
     mockStorage.localData.totpSiteHints = [];
     const roundTrip = await importTotpPayload(exportedJson);
-    assert.deepEqual(roundTrip, { ok: true, imported: 5, updated: 0, total: 5 });
+    assert.deepEqual(roundTrip, { ok: true, imported: 5, updated: 0, skipped: 0, total: 5 });
 
     // updateTotpAccount edits account label & refreshes accountEmail
     const targetHint = mockStorage.localData.totpSiteHints.find(h => h.issuer === 'kcex');
@@ -301,6 +301,94 @@ test('importTotpPayload imports KeePassXC XML exports and ignores entry history'
       () => importTotpPayload('<?xml version="1.0"?><KeePassFile><Root><Group><Entry></Entry></Group></Root></KeePassFile>'),
       /TOTP_IMPORT_EMPTY/
     );
+  } finally {
+    restore();
+  }
+});
+
+const totpFields = entries => entries.map(({ issuer, account, secret, algorithm, digits, period }) => ({ issuer, account, secret, algorithm, digits, period }));
+
+test('importTotpPayload imports andOTP JSON exports and counts skipped HOTP/Steam/invalid entries', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const andOtpJson = JSON.stringify([
+      { secret: SAMPLE_SECRETS.okx1, issuer: 'GitHub', label: 'dev@example.com', digits: 6, type: 'TOTP', algorithm: 'SHA1', thumbnail: 'Default', last_used: 0, used_frequency: 0, period: 30, tags: [] },
+      { secret: SAMPLE_SECRETS.okx2, issuer: 'Kraken', label: 'sec@example.com', digits: 8, type: 'TOTP', algorithm: 'SHA256', period: 60, tags: [] },
+      { secret: SAMPLE_SECRETS.kcex, issuer: 'Counter', label: 'hotp@example.com', digits: 6, type: 'HOTP', algorithm: 'SHA1', counter: 3, tags: [] },
+      { secret: SAMPLE_SECRETS.czrex, issuer: 'Steam', label: 'gamer', digits: 5, type: 'STEAM', algorithm: 'SHA1', period: 30, tags: [] },
+      { secret: 'not-base32!', issuer: 'Broken', label: 'bad@example.com', digits: 6, type: 'TOTP', algorithm: 'SHA1', period: 30, tags: [] }
+    ]);
+
+    const res = await importTotpPayload(andOtpJson);
+    assert.equal(res.imported, 2);
+    assert.equal(res.skipped, 3);
+    const entries = JSON.parse(await exportTotpVault('json')).entries;
+    assert.deepEqual(totpFields(entries), [
+      { issuer: 'GitHub', account: 'dev@example.com', secret: SAMPLE_SECRETS.okx1, algorithm: 'SHA1', digits: 6, period: 30 },
+      { issuer: 'Kraken', account: 'sec@example.com', secret: SAMPLE_SECRETS.okx2, algorithm: 'SHA256', digits: 8, period: 60 }
+    ]);
+
+    await assert.rejects(
+      () => importTotpPayload(JSON.stringify([{ secret: SAMPLE_SECRETS.kcex, issuer: 'Counter', label: 'x', type: 'HOTP', counter: 1 }])),
+      /TOTP_IMPORT_EMPTY/
+    );
+  } finally {
+    restore();
+  }
+});
+
+test('importTotpPayload imports Stratum JSON backups and skips non-TOTP authenticators', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const stratumJson = JSON.stringify({
+      Authenticators: [
+        { Type: 2, Icon: 'github', Issuer: 'GitHub', Username: 'dev@example.com', Secret: SAMPLE_SECRETS.okx1, Pin: null, Algorithm: 0, Digits: 6, Period: 30, Counter: 0, Ranking: 0, CopyCount: 0 },
+        { Type: 2, Icon: null, Issuer: 'Kraken', Username: null, Secret: SAMPLE_SECRETS.okx2, Pin: null, Algorithm: 2, Digits: 8, Period: 60, Counter: 0, Ranking: 1, CopyCount: 0 },
+        { Type: 1, Icon: null, Issuer: 'Counter', Username: 'hotp@example.com', Secret: SAMPLE_SECRETS.kcex, Pin: null, Algorithm: 0, Digits: 6, Period: 30, Counter: 4, Ranking: 2, CopyCount: 0 },
+        { Type: 4, Icon: null, Issuer: 'Steam', Username: 'gamer', Secret: SAMPLE_SECRETS.czrex, Pin: null, Algorithm: 0, Digits: 5, Period: 30, Counter: 0, Ranking: 3, CopyCount: 0 }
+      ],
+      Categories: [],
+      AuthenticatorCategories: [],
+      CustomIcons: []
+    });
+
+    const res = await importTotpPayload(stratumJson);
+    assert.equal(res.imported, 2);
+    assert.equal(res.skipped, 2);
+    const entries = JSON.parse(await exportTotpVault('json')).entries;
+    assert.deepEqual(totpFields(entries), [
+      { issuer: 'GitHub', account: 'dev@example.com', secret: SAMPLE_SECRETS.okx1, algorithm: 'SHA1', digits: 6, period: 30 },
+      { issuer: 'Kraken', account: '', secret: SAMPLE_SECRETS.okx2, algorithm: 'SHA512', digits: 8, period: 60 }
+    ]);
+  } finally {
+    restore();
+  }
+});
+
+test('importTotpPayload imports Proton Authenticator JSON exports and skips non-TOTP/invalid entries', async () => {
+  const mockStorage = makeChromeStorageMock();
+  const restore = setupBasicChromeEnv(mockStorage);
+  try {
+    const protonJson = JSON.stringify({
+      version: 1,
+      entries: [
+        { id: '00000000-0000-4000-8000-000000000001', content: { uri: `otpauth://totp/GitHub:dev%40example.com?secret=${SAMPLE_SECRETS.okx1}&issuer=GitHub&algorithm=SHA1&digits=6&period=30`, entry_type: 'Totp', name: 'dev@example.com' }, note: null },
+        { id: '00000000-0000-4000-8000-000000000002', content: { uri: `otpauth://totp/Kraken:sec%40example.com?secret=${SAMPLE_SECRETS.okx2}&issuer=Kraken&algorithm=SHA512&digits=8&period=60`, entry_type: 'Totp', name: 'sec@example.com' }, note: 'work' },
+        { id: '00000000-0000-4000-8000-000000000003', content: { uri: `steam://${SAMPLE_SECRETS.kcex}`, entry_type: 'Steam', name: 'gamer' }, note: null },
+        { id: '00000000-0000-4000-8000-000000000004', content: { uri: 'otpauth://totp/Broken:bad%40example.com?issuer=Broken', entry_type: 'Totp', name: 'bad@example.com' }, note: null }
+      ]
+    });
+
+    const res = await importTotpPayload(protonJson);
+    assert.equal(res.imported, 2);
+    assert.equal(res.skipped, 2);
+    const entries = JSON.parse(await exportTotpVault('json')).entries;
+    assert.deepEqual(totpFields(entries), [
+      { issuer: 'GitHub', account: 'dev@example.com', secret: SAMPLE_SECRETS.okx1, algorithm: 'SHA1', digits: 6, period: 30 },
+      { issuer: 'Kraken', account: 'sec@example.com', secret: SAMPLE_SECRETS.okx2, algorithm: 'SHA512', digits: 8, period: 60 }
+    ]);
   } finally {
     restore();
   }

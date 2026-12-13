@@ -79,6 +79,10 @@ select:focus-visible,button:focus-visible,.switch input:focus-visible+.slider{ou
 .theme-setting strong{display:block;font-size:12px;font-weight:700}
 .theme-setting small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.45}
 .theme-setting select{margin-top:8px}
+.setting-locale{margin-top:14px}
+.setting-locale label{display:block;font-size:12px;font-weight:700;color:var(--text-2)}
+.setting-locale select{margin-top:6px}
+.setting-locale small{display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.45}
 .mail-form{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .mail-form[hidden],.mail-flow[hidden]{display:none}
 .mail-form label,.microsoft-settings label{display:block;margin:9px 0 4px;color:var(--muted);font-size:11px}

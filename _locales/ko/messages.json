@@ -274,5 +274,14 @@
   },
   "themeDark": {
     "message": "다크"
+  },
+  "languageTitle": {
+    "message": "언어"
+  },
+  "languageAuto": {
+    "message": "자동 (브라우저 언어)"
+  },
+  "languageDescription": {
+    "message": "브라우저 언어를 변경하지 않고 이 팝업에서 다른 언어를 사용합니다."
   }
 }

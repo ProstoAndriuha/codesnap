@@ -274,5 +274,14 @@
   },
   "themeDark": {
     "message": "Dark"
+  },
+  "languageTitle": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Auto (browser language)"
+  },
+  "languageDescription": {
+    "message": "Use another language for this popup without changing your browser language."
   }
 }

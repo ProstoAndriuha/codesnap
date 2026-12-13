@@ -1051,7 +1051,7 @@ function isTrashedEnteUri(uri) {
   }
 }
 
-function parseImportItems(rawText, fallback = {}) {
+function parseImportItems(rawText, fallback = {}, stats = { skipped: 0 }) {
   const raw = String(rawText ?? '').trim();
   if (!raw) throw new Error('TOTP_INVALID_SECRET');
 
@@ -1060,7 +1060,7 @@ function parseImportItems(rawText, fallback = {}) {
   const pushParsed = (input, meta = {}) => {
     try {
       parsedItems.push(parseTotpInput(input, { ...fallback, ...meta }));
-    } catch { /* Skip non-TOTP/invalid entry cleanly. */ }
+    } catch { stats.skipped++; /* Skip non-TOTP/invalid entry cleanly. */ }
   };
 
   if (/^[\[{]/.test(raw)) {
@@ -1106,6 +1106,40 @@ function parseImportItems(rawText, fallback = {}) {
             algorithm: entry.info?.algo,
             digits: entry.info?.digits,
             period: entry.info?.period
+          });
+        }
+      } else if (Array.isArray(data.Authenticators)) {
+        // Stratum backup (Type 2 = TOTP; Algorithm 0/1/2 = SHA1/SHA256/SHA512)
+        for (const auth of data.Authenticators) {
+          if (!auth?.Secret) continue;
+          if (Number(auth.Type) !== 2) { stats.skipped++; continue; }
+          pushParsed(auth.Secret, {
+            issuer: auth.Issuer || 'Account',
+            account: auth.Username || '',
+            algorithm: ['SHA1', 'SHA256', 'SHA512'][auth.Algorithm],
+            digits: auth.Digits,
+            period: auth.Period
+          });
+        }
+      } else if (Array.isArray(data.entries) && data.entries.some(entry => entry?.content?.uri)) {
+        // Proton Authenticator export (otpauth:// URI under content.uri)
+        for (const entry of data.entries) {
+          const content = entry?.content;
+          if (!content?.uri) continue;
+          if (content.entry_type && String(content.entry_type).toLowerCase() !== 'totp') { stats.skipped++; continue; }
+          pushParsed(content.uri);
+        }
+      } else if (Array.isArray(data) && data.some(entry => typeof entry?.type === 'string' && 'label' in entry)) {
+        // andOTP plain JSON export (type TOTP / HOTP / STEAM)
+        for (const entry of data) {
+          if (!entry?.secret) continue;
+          if (String(entry.type ?? 'TOTP').toUpperCase() !== 'TOTP') { stats.skipped++; continue; }
+          pushParsed(entry.secret, {
+            issuer: entry.issuer || entry.label || 'Account',
+            account: entry.label && entry.label !== entry.issuer ? entry.label : '',
+            algorithm: entry.algorithm,
+            digits: entry.digits,
+            period: entry.period
           });
         }
       } else if (Array.isArray(data.entries) || Array.isArray(data)) {
@@ -1204,7 +1238,8 @@ function parseImportItems(rawText, fallback = {}) {
 }
 
 export async function importTotpPayload(rawText, fallback = {}, now = Date.now(), { maxTotal = Infinity } = {}) {
-  const incoming = parseImportItems(rawText, fallback);
+  const stats = { skipped: 0 };
+  const incoming = parseImportItems(rawText, fallback, stats);
   const { vault, entries } = await readVaultAndKey();
   const nextEntries = [...entries];
   let imported = 0;
@@ -1228,7 +1263,7 @@ export async function importTotpPayload(rawText, fallback = {}, now = Date.now()
   }
 
   await saveVaultEntries(nextEntries, vault);
-  return { ok: true, imported, updated, total: nextEntries.length };
+  return { ok: true, imported, updated, skipped: stats.skipped, total: nextEntries.length };
 }
 
 export function buildOtpAuthUri(entry) {

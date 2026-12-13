@@ -80,6 +80,55 @@ test('detectLinkPrompt recognizes confirmation-link waiting screens and ignores 
   loginDom.window.close();
 });
 
+test('detectLinkPrompt ignores quoted mentions and the CodeSnap landing page', () => {
+  const landingHtml = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  const landingDom = new JSDOM(landingHtml, { url: 'https://codesnap.fundingbotsecret.pp.ua/index.html', runScripts: 'outside-only' });
+  landingDom.window.eval(fieldsSource);
+  assert.equal(landingDom.window.VerificationFields.detectLinkPrompt(landingDom.window.document), null);
+  landingDom.window.close();
+
+  const docsDom = new JSDOM(`
+    <main>
+      <nav>Check your email to sign in</nav>
+      <article>
+        <h1>Authentication guide</h1>
+        <p>Documentation may quote "Check your email" confirmation screens as an example.</p>
+        <p>Example source: <code>We sent a magic link</code></p>
+        <pre>Click the link we sent</pre>
+        <section>
+          <h2>Before continuing</h2>
+          <p>After registration, a guide may tell readers to check your email before continuing to the next step.</p>
+          <p>This page explains the flow and does not indicate that a verification message is pending.</p>
+        </section>
+        <h2>More guidance</h2>
+        <p>See the troubleshooting section for delivery delays.</p>
+        <footer>Verify your email address</footer>
+      </article>
+    </main>
+  `, { url: 'https://docs.example.com/authentication', runScripts: 'outside-only' });
+  docsDom.window.eval(fieldsSource);
+  assert.equal(docsDom.window.VerificationFields.detectLinkPrompt(docsDom.window.document), null);
+  docsDom.window.close();
+});
+
+test('detectLinkPrompt anchors a real waiting screen to the matching prompt', () => {
+  const dom = new JSDOM(`
+    <main>
+      <h1>Welcome</h1>
+      <p>Manage your account settings here.</p>
+      <section class="verify-card">
+        <h2>Inbox ready</h2>
+        <p id="verification-prompt">We've sent a magic link to your email address.</p>
+      </section>
+    </main>
+  `, { url: 'https://app.example.com/settings', runScripts: 'outside-only' });
+  dom.window.eval(fieldsSource);
+  const prompt = dom.window.VerificationFields.detectLinkPrompt(dom.window.document);
+  assert.equal(prompt?.type, 'link-prompt');
+  assert.equal(prompt?.anchor?.id, 'verification-prompt');
+  dom.window.close();
+});
+
 test('background OPEN_LINK_POPUP opens validated HTTPS activation links on click', async () => {
   const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch, setInterval: globalThis.setInterval };
   let listener;

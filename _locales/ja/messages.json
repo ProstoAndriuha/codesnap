@@ -274,5 +274,14 @@
   },
   "themeDark": {
     "message": "ダーク"
+  },
+  "languageTitle": {
+    "message": "言語"
+  },
+  "languageAuto": {
+    "message": "自動（ブラウザの言語）"
+  },
+  "languageDescription": {
+    "message": "ブラウザの言語を変更せずに、このポップアップで別の言語を使用します。"
   }
 }

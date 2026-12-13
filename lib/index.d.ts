@@ -142,3 +142,148 @@ export declare function extractVerification(
   input: string | EmailMessage,
   options?: { origin?: string; siteId?: string; now?: number }
 ): VerificationResult;
+
+export interface ImapProviderPreset {
+  host: string;
+  port: number;
+}
+
+export interface ImapServer {
+  host: string;
+  port: number;
+}
+
+export interface ImapServerOptions {
+  provider?: string;
+  host?: string;
+  port?: number;
+}
+
+export declare const IMAP_PROVIDERS: Readonly<Record<string, ImapProviderPreset>>;
+
+export declare function resolveImapServer(
+  providerOrOptions?: string | ImapServerOptions,
+  overrides?: ImapServerOptions
+): ImapServer;
+
+export interface ImapSearchCriteria {
+  all?: boolean;
+  unseen?: boolean;
+  seen?: boolean;
+  recent?: boolean;
+  new?: boolean;
+  since?: Date | string | number;
+  before?: Date | string | number;
+  from?: string;
+  subject?: string;
+  text?: string;
+}
+
+export declare function buildSearchCriteria(criteria?: string | ImapSearchCriteria): string;
+
+export interface ImapClientOptions {
+  host: string;
+  port?: number;
+  secure?: boolean;
+  tlsOptions?: Record<string, unknown>;
+  timeout?: number;
+}
+
+export interface ImapFetchOptions {
+  headers?: boolean;
+  body?: boolean;
+  peek?: boolean;
+}
+
+export interface ImapFetchResult {
+  id: number;
+  uid?: number;
+  headerText?: string;
+  text?: string;
+  raw?: string;
+}
+
+export interface ImapSelectResult {
+  exists: number;
+  unseen: number | null;
+  uidValidity: number | null;
+}
+
+export declare class ImapError extends Error {
+  status: string;
+  response: string;
+}
+
+export declare class ImapClient {
+  constructor(options: ImapClientOptions);
+  connect(): Promise<ImapClient>;
+  login(user: string, password: string): Promise<void>;
+  select(mailbox?: string): Promise<ImapSelectResult>;
+  search(criteria?: string | ImapSearchCriteria): Promise<number[]>;
+  fetch(ids: number | number[] | string, options?: ImapFetchOptions): Promise<ImapFetchResult[]>;
+  logout(): Promise<void>;
+  close(): void;
+}
+
+export interface ParsedMimeMessage {
+  headers: Record<string, string>;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  messageId: string;
+  text: string;
+  html: string;
+  attachments: Array<{ contentType: string; filename: string | null; size: number }>;
+}
+
+export declare function parseHeaders(rawHeaders: string): Record<string, string>;
+export declare function decodeMimeHeader(value: string): string;
+export declare function parseRfc822Message(raw: string | Uint8Array): ParsedMimeMessage;
+
+export interface MailboxMessage {
+  id: number;
+  uid?: number;
+  from: string;
+  subject: string;
+  date: string;
+  text: string;
+  html: string;
+  headers: Record<string, string>;
+  attachments: Array<{ contentType: string; filename: string | null; size: number }>;
+  raw: string;
+}
+
+export interface ReadImapMailboxOptions extends ImapServerOptions {
+  email: string;
+  password: string;
+  secure?: boolean;
+  tlsOptions?: Record<string, unknown>;
+  timeout?: number;
+  mailbox?: string;
+  search?: string | ImapSearchCriteria;
+  limit?: number;
+  markSeen?: boolean;
+}
+
+export interface ReadImapMailboxResult {
+  server: ImapServer;
+  mailbox: string;
+  exists: number;
+  messages: MailboxMessage[];
+}
+
+export declare function readImapMailbox(options: ReadImapMailboxOptions): Promise<ReadImapMailboxResult>;
+
+export interface FetchImapVerificationOptions extends ReadImapMailboxOptions {
+  origin?: string;
+  siteId?: string;
+  now?: number;
+}
+
+export interface ImapVerificationResult extends VerificationResult {
+  message: MailboxMessage | null;
+  server: ImapServer;
+}
+
+export declare function fetchImapVerification(options: FetchImapVerificationOptions): Promise<ImapVerificationResult>;

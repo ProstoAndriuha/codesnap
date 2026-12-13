@@ -274,5 +274,14 @@
   },
   "themeDark": {
     "message": "Oscuro"
+  },
+  "languageTitle": {
+    "message": "Idioma"
+  },
+  "languageAuto": {
+    "message": "Automático (idioma del navegador)"
+  },
+  "languageDescription": {
+    "message": "Usar otro idioma para esta ventana sin cambiar el idioma del navegador."
   }
 }
