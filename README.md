@@ -9,6 +9,8 @@ Manifest V3 browser extension (**Chrome, Edge, Brave & Firefox preview**) and ze
 
 Version 1.4.1. Zero backend servers, zero Python, zero helper ZIPs, zero stored mail passwords.
 
+- **No AI / No LLM. 100% local, on-demand, read-only**: no emails, codes, or TOTP secrets are sent to any AI model or CodeSnap server. CodeSnap reads your open webmail tab only when you trigger it, never submits forms or opens links without your click.
+- **Per-site controls & smart matching**: optional per-site mute (blacklist) and phishing-trust (allowlist) controls, plus ecosystem-aware site/mail matching and automatic per-site mailbox learning (`learnedAccounts`).
 - **Free & Pro (`Ed25519` offline license keys `CS1-...`)**: 12 webmail providers (including **Gmail Web**) + up to 5 local 2FA keys + Multi-Cell Paste + Phishing Guard work free offline; **CodeSnap Pro** unlocks Direct Google / Gmail OAuth API, unlimited 2FA (>5) + bulk vault import, 1-click Dual Fill, and Withdraw Check (`$0` server cost — verified purely via `crypto.subtle.verify`).
 - **Gmail**: direct Google OAuth + Gmail API (multiple accounts, Pro), or open Gmail Web tab (Free).
 - **Yandex, Outlook / Hotmail, Yahoo, Mail.ru, Proton Mail, iCloud, Zoho, Rambler, Fastmail, AOL, GMX**: read recent verification codes and activation links locally from open webmail tabs and receive updates while the tab is open — without sharing passwords or using any external server.
