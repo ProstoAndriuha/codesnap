@@ -259,5 +259,20 @@
   },
   "withdrawCheckDescription": {
     "message": "出金メールに記載された金額とウォレットアドレスを認証コードの横に表示し、アドレスの改ざんを見分けやすくします。"
+  },
+  "themeTitle": {
+    "message": "テーマ"
+  },
+  "themeDescription": {
+    "message": "システムの外観に従うか、ライトまたはダークを強制します。ローカルに保存されます。"
+  },
+  "themeSystem": {
+    "message": "システム"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
   }
 }

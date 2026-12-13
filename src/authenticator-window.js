@@ -1,4 +1,5 @@
 import { mountAuthenticatorView } from './authenticator.js';
+import { initTheme } from './theme.js';
 
 async function initStandalone() {
   const params = new URLSearchParams(location.search);
@@ -24,6 +25,8 @@ async function initStandalone() {
     if (status?.siteContext) siteContext = status.siteContext;
     has2faField = Boolean(status?.has2faField || status?.channel === 'authenticator');
   }
+
+  try { initTheme(); } catch { /* theme-init.js already applied a resolved theme */ }
 
   await mountAuthenticatorView(document.getElementById('standaloneAuthRoot'), {
     tab: targetTab,

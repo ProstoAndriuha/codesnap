@@ -1,3 +1,5 @@
+import { initTheme } from './theme.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function pieSectorPath(cx, cy, r, fraction) {
@@ -24,10 +26,12 @@ function createPieSvg(remaining, period) {
   bg.setAttribute('cy', '12');
   bg.setAttribute('r', '10');
   bg.setAttribute('fill', '#e5eaf4');
+  bg.setAttribute('class', 'auth-pie-bg');
 
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', pieSectorPath(12, 12, 10, remaining / (period || 30)));
   path.setAttribute('fill', remaining <= 5 ? '#d93848' : '#7a879e');
+  path.setAttribute('class', remaining <= 5 ? 'auth-pie-fg expiring' : 'auth-pie-fg');
 
   svg.append(bg, path);
   return svg;
@@ -168,7 +172,24 @@ export async function mountAuthenticatorView(container, options = {}) {
   editBtn.title = 'Редактировать или удалить записи';
   editBtn.textContent = '✏';
 
-  rightBtns.append(scanBtn, sniperBtn, pickBtn, addBtn, editBtn);
+  const themeSelect = document.createElement('select');
+  themeSelect.className = 'auth-theme-select';
+  themeSelect.setAttribute('aria-label', 'Тема / Theme');
+  themeSelect.setAttribute('title', 'System / Light / Dark');
+  themeSelect.setAttribute('data-theme-select', '');
+  for (const [value, label] of [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]) {
+    const opt = document.createElement('option');
+    opt.value = value;
+    opt.textContent = label;
+    themeSelect.append(opt);
+  }
+  themeSelect.value = 'system';
+  try {
+    const ownerDoc = container.ownerDocument || document;
+    initTheme({ doc: ownerDoc, win: ownerDoc.defaultView || undefined, selects: [themeSelect] });
+  } catch { /* Theme is progressive enhancement; the view must still mount. */ }
+
+  rightBtns.append(scanBtn, sniperBtn, pickBtn, addBtn, editBtn, themeSelect);
   bar.append(title, leftBtns, rightBtns);
 
   // Search box

@@ -259,5 +259,20 @@
   },
   "withdrawCheckDescription": {
     "message": "Mostrar monto y dirección de billetera de correos de retiro junto al código para proteger contra manipulación de direcciones."
+  },
+  "themeTitle": {
+    "message": "Tema"
+  },
+  "themeDescription": {
+    "message": "Sigue la apariencia de tu sistema o fuerza el modo claro u oscuro. Se guarda localmente."
+  },
+  "themeSystem": {
+    "message": "Sistema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeDark": {
+    "message": "Oscuro"
   }
 }

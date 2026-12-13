@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="appName">CodeSnap</title>
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -135,6 +136,14 @@
         <label class="setting-check"><input id="detailedPopup" type="checkbox"><span><strong data-i18n="detailedPopupTitle">Detailed popup</strong><small data-i18n="detailedPopupDescription">Show code, link, sender, account and time beside the field.</small></span></label>
         <label class="setting-check"><input id="autoClearClipboard" type="checkbox" checked><span><strong data-i18n="autoClearTitle">Auto-clear clipboard</strong><small data-i18n="autoClearDescription">Clear copied verification codes from clipboard after 45 seconds.</small></span></label>
         <label class="setting-check"><input id="showWithdrawalDetails" type="checkbox"><span><strong><span data-i18n="withdrawCheckTitle">Withdrawal details check</span> <span class="mini-pro">PRO</span></strong><small data-i18n="withdrawCheckDescription">Show amount and wallet address from withdrawal emails beside the code to protect against address tampering.</small></span></label>
+        <div class="theme-setting">
+          <label for="themeSelect"><strong data-i18n="themeTitle">Theme</strong><small data-i18n="themeDescription">Follow your system appearance, or force Light or Dark. Saved locally.</small></label>
+          <select id="themeSelect" data-theme-select aria-label="Theme">
+            <option value="system" data-i18n="themeSystem">System</option>
+            <option value="light" data-i18n="themeLight">Light</option>
+            <option value="dark" data-i18n="themeDark">Dark</option>
+          </select>
+        </div>
       </details>
     </section>
 

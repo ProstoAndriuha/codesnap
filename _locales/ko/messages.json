@@ -259,5 +259,20 @@
   },
   "withdrawCheckDescription": {
     "message": "출금 이메일의 금액과 지갑 주소를 코드 옆에 표시해 주소 변조를 막습니다."
+  },
+  "themeTitle": {
+    "message": "테마"
+  },
+  "themeDescription": {
+    "message": "시스템 모양을 따르거나 라이트 또는 다크를 강제합니다. 로컬에 저장됩니다."
+  },
+  "themeSystem": {
+    "message": "시스템"
+  },
+  "themeLight": {
+    "message": "라이트"
+  },
+  "themeDark": {
+    "message": "다크"
   }
 }

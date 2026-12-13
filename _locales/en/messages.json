@@ -259,5 +259,20 @@
   },
   "withdrawCheckDescription": {
     "message": "Show amount and wallet address from withdrawal emails beside the code to protect against address tampering."
+  },
+  "themeTitle": {
+    "message": "Theme"
+  },
+  "themeDescription": {
+    "message": "Follow your system appearance, or force Light or Dark. Saved locally."
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
   }
 }

@@ -136,6 +136,19 @@ function configureProvider() {
   }
 }
 
+let themeHandle = null;
+
+async function initThemeSetting() {
+  try {
+    const { initTheme } = await import('./theme.js');
+    themeHandle = initTheme({ selects: document.querySelectorAll('[data-theme-select]') });
+    await themeHandle.ready;
+  } catch {
+    // theme-init.js / the CSS prefers-color-scheme fallback already applied a theme;
+    // the Settings select simply stays inert if the module cannot load.
+  }
+}
+
 function applyI18n() {
   for (const el of document.querySelectorAll('[data-i18n]')) {
     const key = el.getAttribute('data-i18n');
@@ -687,6 +700,7 @@ async function refreshAccounts() {
 }
 
 async function init() {
+  void initThemeSetting();
   applyI18n();
   const manifest = chrome.runtime.getManifest?.();
   if (manifest?.version && $('appVersion')) $('appVersion').textContent = manifest.version;
