@@ -12,6 +12,8 @@ import {
   parseRfc822Message,
   readImapMailbox,
   fetchImapVerification,
+  fetchMailpitMessages,
+  fetchMailHogMessages,
 } from '../lib/index.js';
 import type {
   EmailMessage,
@@ -25,6 +27,7 @@ import type {
   ImapServer,
   ImapVerificationResult,
   MailboxMessage,
+  MailAdapterOptions,
   ParsedMimeMessage,
 } from '../lib/index.js';
 
@@ -92,4 +95,18 @@ async function readImapCode(): Promise<ImapVerificationResult> {
   return fetchImapVerification({ email: 'dev@example.com', password: 'app-password', host: 'imap.example.com', origin: 'https://github.com' });
 }
 
-export { imapServer, gmailHost, imapClient, parsedMime, readMailbox, readImapCode };
+const mailAdapterOptions: MailAdapterOptions = {
+  baseUrl: 'http://localhost:8025',
+  to: ['dev@example.com'],
+  limit: 5,
+};
+
+async function readMailpit(): Promise<EmailMessage[]> {
+  return fetchMailpitMessages(mailAdapterOptions);
+}
+
+async function readMailHog(): Promise<EmailMessage[]> {
+  return fetchMailHogMessages({ ...mailAdapterOptions, to: 'dev@example.com' });
+}
+
+export { imapServer, gmailHost, imapClient, parsedMime, readMailbox, readImapCode, readMailpit, readMailHog };

@@ -5,39 +5,53 @@
  * Run Mailpit locally (http://localhost:8025) and install:
  *   npm install -D playwright codesnap-otp
  */
-import { extractVerification, generateTotpCode, parseTotpInput } from '../lib/index.js';
+import { extractVerification, fetchMailHogMessages, fetchMailpitMessages, generateTotpCode, parseTotpInput } from '../lib/index.js';
 
 /**
  * Polls Mailpit's HTTP API until a verification email arrives and returns
  * the highest-confidence OTP code or confirmation link for `origin`.
+ * Swap `fetchMailpitMessages` for `fetchMailHogMessages` to target MailHog.
  */
 export async function waitForVerificationEmail({
   mailpitUrl = 'http://localhost:8025',
   origin = 'https://app.example.com',
+  to,
   timeoutMs = 15_000
 } = {}) {
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {
-    const listRes = await fetch(`${mailpitUrl}/api/v1/messages?limit=5`);
-    const { messages = [] } = await listRes.json();
+    const messages = await fetchMailpitMessages({ baseUrl: mailpitUrl, to, limit: 5 });
 
-    for (const summary of messages) {
-      const msgRes = await fetch(`${mailpitUrl}/api/v1/message/${summary.ID}`);
-      const full = await msgRes.json();
+    for (const message of messages) {
+      const result = extractVerification(message, { origin });
+      if (result.code || result.link) {
+        return result;
+      }
+    }
 
-      const result = extractVerification(
-        {
-          id: summary.ID,
-          from: full.From?.Address ?? '',
-          subject: full.Subject ?? '',
-          body: full.Text ?? '',
-          html: full.HTML ?? '',
-          timestamp: Date.parse(full.Date) || Date.now()
-        },
-        { origin }
-      );
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
 
+  throw new Error(`Timed out waiting for verification email for ${origin}`);
+}
+
+/**
+ * Same polling flow against a MailHog server (`/api/v2/messages`).
+ */
+export async function waitForMailHogVerificationEmail({
+  mailhogUrl = 'http://localhost:8025',
+  origin = 'https://app.example.com',
+  to,
+  timeoutMs = 15_000
+} = {}) {
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() < deadline) {
+    const messages = await fetchMailHogMessages({ baseUrl: mailhogUrl, to, limit: 5 });
+
+    for (const message of messages) {
+      const result = extractVerification(message, { origin });
       if (result.code || result.link) {
         return result;
       }

@@ -275,6 +275,15 @@ export interface ReadImapMailboxResult {
 
 export declare function readImapMailbox(options: ReadImapMailboxOptions): Promise<ReadImapMailboxResult>;
 
+export interface MailAdapterOptions {
+  baseUrl?: string;
+  to?: string | string[];
+  limit?: number;
+}
+
+export declare function fetchMailpitMessages(options?: MailAdapterOptions): Promise<EmailMessage[]>;
+export declare function fetchMailHogMessages(options?: MailAdapterOptions): Promise<EmailMessage[]>;
+
 export interface FetchImapVerificationOptions extends ReadImapMailboxOptions {
   origin?: string;
   siteId?: string;
