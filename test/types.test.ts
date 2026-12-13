@@ -20,6 +20,7 @@ import type {
   TotpEntry,
   TotpCodeResult,
   VerificationResult,
+  CodeCandidate,
   ActionLink,
   ImapClientOptions,
   ImapServer,
@@ -46,6 +47,14 @@ const verification: VerificationResult = extractVerification(message, {
   now: Date.now(),
 });
 const code: string | null = verification.code;
+const verificationCodes: CodeCandidate[] = verification.codes;
+const verificationCandidates: CodeCandidate[] = verification.candidates;
+const verificationLink: ActionLink | null = verification.link;
+const verificationLinks: ActionLink[] = verification.links;
+const topCodeValue: string | undefined = verification.codes[0]?.code;
+const topCodeScore: number | undefined = verification.codes[0]?.score;
+const topLinkUrl: string | undefined = verification.links[0]?.url;
+const topLinkScore: number | undefined = verification.links[0]?.score;
 
 const codes: string[] = extractCodes('Your code is 739104');
 const links: ActionLink[] = extractActionLinks(message);
@@ -75,7 +84,25 @@ async function makeCode(): Promise<TotpCodeResult> {
   return generateTotpCode(totpEntry, Date.now());
 }
 
-export { code, codes, links, ranked, status, risk, suspicious, secret, makeCode };
+export {
+  code,
+  verificationCodes,
+  verificationCandidates,
+  verificationLink,
+  verificationLinks,
+  topCodeValue,
+  topCodeScore,
+  topLinkUrl,
+  topLinkScore,
+  codes,
+  links,
+  ranked,
+  status,
+  risk,
+  suspicious,
+  secret,
+  makeCode
+};
 
 const imapServer: ImapServer = resolveImapServer('gmail');
 const gmailHost: string = IMAP_PROVIDERS.gmail.host;

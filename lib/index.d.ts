@@ -94,7 +94,7 @@ export interface TotpCodeResult {
 
 export interface VerificationResult {
   code: string | null;
-  codes: string[];
+  codes: CodeCandidate[];
   candidates: CodeCandidate[];
   link: ActionLink | null;
   links: ActionLink[];
