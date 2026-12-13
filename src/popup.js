@@ -226,7 +226,7 @@ function showResult(result) {
 
   if (result.code) {
     const button = document.createElement('button');
-    button.type = 'button'; button.className = 'code-button';
+    button.type = 'button'; button.className = result.used ? 'code-button used-code' : 'code-button';
     button.setAttribute('aria-label', `Use code ${result.code}`);
     const digits = document.createElement('span'); digits.className = 'code-digits';
     for (const character of result.code) {
@@ -291,6 +291,7 @@ function showResult(result) {
   pill.className = remSec <= 0 ? 'expiry-pill expired' : 'expiry-pill';
   pill.textContent = remSec <= 0 ? t('inlineExpiredShort', 'Expired') : `⏱ ${formatMMSS(remSec)}`;
   meta.append(document.createTextNode(`${result.from ?? 'Mail'} · ${ageSec} sec ago${result.accountEmail ? ` · ${result.accountEmail}` : ''} `), pill);
+  if (result.used) meta.append(document.createTextNode(` · ${t('previouslyUsed', 'previously used')}`));
   root.append(meta);
   if (result.requiresReview) {
     const warning = document.createElement('small'); warning.className = 'review';
@@ -1161,9 +1162,9 @@ async function searchLatest(refreshField = true) {
       if (result.status === 'ambiguous') {
         const root = $('result'); root.textContent = 'Choose the email you requested:';
         for (const candidate of result.candidates) {
-          const button = document.createElement('button'); button.type = 'button'; button.className = 'choice';
+          const button = document.createElement('button'); button.type = 'button'; button.className = candidate.used ? 'choice used-choice' : 'choice';
           const label = candidate.code || `🔗 ${candidate.link?.label || candidate.link?.host}`;
-          button.textContent = `${label} · ${candidate.accountEmail ?? 'Mail'} · ${Math.max(0, Math.floor((Date.now() - candidate.timestamp) / 1000))} sec ago`;
+          button.textContent = `${label} · ${candidate.accountEmail ?? 'Mail'} · ${Math.max(0, Math.floor((Date.now() - candidate.timestamp) / 1000))} sec ago${candidate.used ? ` · ${t('previouslyUsed', 'previously used')}` : ''}`;
           button.addEventListener('click', async () => {
             const selected = await chrome.runtime.sendMessage({ type: 'SELECT_CANDIDATE', tabId: tab.id, origin, sessionId: result.sessionId, index: candidate.index });
             if (selected.status === 'found') {

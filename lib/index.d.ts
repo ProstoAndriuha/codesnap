@@ -1,5 +1,7 @@
 export declare const CODE_MAX_AGE_SECONDS: number;
 export declare const SEARCH_WINDOW_SECONDS: number;
+export declare const USED_CODES_MAX: number;
+export declare const USED_CODE_TTL_SECONDS: number;
 export declare const TOTP_GRACE_SECONDS: number;
 
 export interface EcosystemPreset {
@@ -34,6 +36,7 @@ export interface CodeCandidate {
   code: string;
   score: number;
   kind?: string;
+  used?: boolean;
 }
 
 export interface ActionLink {
@@ -51,8 +54,14 @@ export interface RankOptions {
   siteContext?: Record<string, unknown>;
   startedAt?: number | null;
   startToleranceMs?: number;
+  usedCodes?: UsedCodesInput | null;
   now?: number;
 }
+
+export type UsedCodesInput =
+  | Iterable<string | { key?: string; messageId?: string; id?: string; code?: string; url?: string; expiresAt?: number }>
+  | Map<string, number>
+  | Record<string, number>;
 
 export interface RankResult {
   status: 'found' | 'choose' | 'none';
@@ -112,6 +121,12 @@ export declare function subjectMatches(subject: string, siteId: string): boolean
 export declare function lifetimeSeconds(body: string): number;
 export declare function candidateIsFresh(candidate: { timestamp?: number; created?: number; lifetimeSeconds?: number }, now?: number): boolean;
 export declare function isFresh(timestamp: number, now?: number, maxAgeSeconds?: number): boolean;
+export declare function usedCodeKey(messageId?: string | null, code?: string | null): string | null;
+export declare function normalizeUsedCodes(usedCodes?: UsedCodesInput | null, now?: number): Map<string, number>;
+export declare function pruneUsedCodes(usedCodes?: UsedCodesInput | null, now?: number): Map<string, number>;
+export declare function isCodeUsed(usedCodes: UsedCodesInput | null | undefined, messageId?: string | null, code?: string | null, now?: number): boolean;
+export declare function markCodeUsed(usedCodes: UsedCodesInput | null | undefined, messageId?: string | null, code?: string | null, options?: { now?: number; ttlSeconds?: number; lifetimeSeconds?: number; expiresAt?: number }): Map<string, number>;
+export declare function markCandidateUsed(usedCodes: UsedCodesInput | null | undefined, candidate?: { id?: string; messageId?: string; code?: string | null; link?: ActionLink | null; from?: string; timestamp?: number; lifetimeSeconds?: number } | null, options?: { now?: number; ttlSeconds?: number; lifetimeSeconds?: number; expiresAt?: number }): Map<string, number>;
 export declare function extractCodeCandidates(text: string, options?: Record<string, unknown>): CodeCandidate[];
 export declare function extractCodes(text: string, options?: Record<string, unknown>): string[];
 export declare function extractActionLinks(message: EmailMessage, identity?: Partial<SiteIdentity>): ActionLink[];
@@ -140,5 +155,5 @@ export declare function buildOtpAuthUri(entry: TotpEntry): string;
 
 export declare function extractVerification(
   input: string | EmailMessage,
-  options?: { origin?: string; siteId?: string; now?: number }
+  options?: { origin?: string; siteId?: string; now?: number; usedCodes?: UsedCodesInput | null }
 ): VerificationResult;

@@ -174,6 +174,102 @@ export function isFresh(timestamp, now = Date.now(), maxAgeSeconds = CODE_MAX_AG
   return Number.isFinite(age) && age >= -30_000 && age <= maxAgeSeconds * 1000;
 }
 
+export const USED_CODES_MAX = 200;
+export const USED_CODE_TTL_SECONDS = SEARCH_WINDOW_SECONDS;
+
+export function usedCodeKey(messageId, code) {
+  const id = String(messageId ?? '').trim();
+  const value = String(code ?? '').trim();
+  return id && value ? `${id}:${value}` : null;
+}
+
+function usedCodeExpiry(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : Infinity;
+  if (value && typeof value === 'object') {
+    if (Number.isFinite(value.expiresAt)) return value.expiresAt;
+    const usedAt = Number(value.usedAt ?? value.timestamp);
+    const ttlSeconds = Number(value.ttlSeconds ?? value.lifetimeSeconds);
+    if (Number.isFinite(usedAt) && Number.isFinite(ttlSeconds) && ttlSeconds > 0) return usedAt + ttlSeconds * 1000;
+  }
+  return Infinity;
+}
+
+export function normalizeUsedCodes(usedCodes, now = Date.now()) {
+  const normalized = new Map();
+  const add = (key, expiry) => {
+    if (key && expiry > now) normalized.set(String(key), expiry);
+  };
+  const addEntry = entry => {
+    if (typeof entry === 'string') {
+      add(entry, Infinity);
+    } else if (entry && typeof entry === 'object') {
+      add(entry.key ?? usedCodeKey(entry.messageId ?? entry.id, entry.code ?? entry.link?.url ?? entry.url), usedCodeExpiry(entry));
+    }
+  };
+  if (usedCodes instanceof Map) {
+    for (const [key, value] of usedCodes) add(key, usedCodeExpiry(value));
+  } else if (Array.isArray(usedCodes) || usedCodes instanceof Set) {
+    for (const entry of usedCodes) addEntry(entry);
+  } else if (usedCodes && typeof usedCodes === 'object') {
+    for (const [key, value] of Object.entries(usedCodes)) add(key, usedCodeExpiry(value));
+  }
+  if (normalized.size > USED_CODES_MAX) {
+    const byExpiry = [...normalized.entries()].sort((a, b) => (a[1] === b[1] ? 0 : a[1] < b[1] ? -1 : 1));
+    for (const [key] of byExpiry.slice(0, normalized.size - USED_CODES_MAX)) normalized.delete(key);
+  }
+  return normalized;
+}
+
+export function pruneUsedCodes(usedCodes, now = Date.now()) {
+  return normalizeUsedCodes(usedCodes, now);
+}
+
+export function isCodeUsed(usedCodes, messageId, code, now = Date.now()) {
+  const key = usedCodeKey(messageId, code);
+  return Boolean(key && normalizeUsedCodes(usedCodes, now).has(key));
+}
+
+export function markCodeUsed(usedCodes, messageId, code, options = {}) {
+  const now = options?.now ?? Date.now();
+  const normalized = normalizeUsedCodes(usedCodes, now);
+  const key = usedCodeKey(messageId, code);
+  if (!key) return normalized;
+  const ttlSeconds = Number(options?.ttlSeconds ?? options?.lifetimeSeconds ?? USED_CODE_TTL_SECONDS);
+  const fallbackExpiry = now + (Number.isFinite(ttlSeconds) && ttlSeconds > 0 ? ttlSeconds : USED_CODE_TTL_SECONDS) * 1000;
+  const expiresAt = Number.isFinite(options?.expiresAt) ? options.expiresAt : fallbackExpiry;
+  normalized.delete(key);
+  normalized.set(key, expiresAt);
+  while (normalized.size > USED_CODES_MAX) normalized.delete(normalized.keys().next().value);
+  return normalized;
+}
+
+function usedMessageId(candidate) {
+  const id = candidate?.id ?? candidate?.messageId;
+  if (id != null && String(id).trim()) return String(id);
+  const from = normalizeSender(candidate?.from);
+  return from && candidate?.timestamp != null && Number.isFinite(Number(candidate.timestamp))
+    ? `${from}@${Number(candidate.timestamp)}`
+    : null;
+}
+
+export function markCandidateUsed(usedCodes, candidate, options = {}) {
+  const now = options?.now ?? Date.now();
+  const messageId = usedMessageId(candidate);
+  const code = candidate?.code ?? candidate?.link?.url ?? null;
+  if (!usedCodeKey(messageId, code)) return normalizeUsedCodes(usedCodes, now);
+  let expiresAt = options?.expiresAt;
+  if (!Number.isFinite(expiresAt) && candidate?.timestamp != null && Number.isFinite(Number(candidate.timestamp))) {
+    const lifetimeSeconds = Number(candidate.lifetimeSeconds ?? (candidate.code ? CODE_MAX_AGE_SECONDS : 600));
+    if (Number.isFinite(lifetimeSeconds) && lifetimeSeconds > 0) {
+      expiresAt = Number(candidate.timestamp) + lifetimeSeconds * 1000;
+    }
+  }
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+    return markCodeUsed(usedCodes, messageId, code, { ...options, now });
+  }
+  return markCodeUsed(usedCodes, messageId, code, { ...options, now, expiresAt });
+}
+
 const KEYWORDS = /(?:verification|verify|security|confirm(?:ation)?|one[\s-]*time|authentication|authorization|email\s*code|sign[\s-]*in|log[\s-]*in|\botp\b|\b2fa\b|\bpin\b|passcode|pass\s*code|access\s*code|withdrawal(?:\s*code)?|transfer(?:\s*code)?|payout(?:\s*code)?|код(?:\s*(?:подтверждения|верификации|безопасности|для\s*(?:входа|вывода|доступа)|вывода|авторизации))?|подтверд(?:ите|ение)(?:\s*(?:вывод|вход|действие|операцию))?|одноразов(?:ый|ого)\s*(?:код|пароль)|проверочн(?:ый|ого)\s*код|пароль(?:\s*для\s*(?:входа|вывода))?|пин(?:\s*код)?|введите\s*код|ваш\s*код|verificare|confirmare|securitate|autentificare|código(?:\s*de\s*(?:verificación|confirmación|seguridad|acceso))?|code(?:\s*de\s*(?:vérification|confirmation|sécurité))?|bestätigungscode|sicherheitscode|验证码|提现验证码|\bcode\b)/gi;
 const CODE_PATTERN = /\b(?:\d{4,8}|(?=[A-Z0-9]{5,8}\b)(?=[A-Z0-9]*[A-Z])(?=[A-Z0-9]*\d)[A-Z0-9]{5,8})\b/g;
 
@@ -541,8 +637,9 @@ export function extractWithdrawalInfo(subject, body) {
   };
 }
 
-export function rankCandidates(messages, { siteId, sender = null, learnedSenders = [], preferredAccount = null, origin = '', siteContext = {}, startedAt = null, startToleranceMs = 60_000, now = Date.now() }) {
+export function rankCandidates(messages, { siteId, sender = null, learnedSenders = [], preferredAccount = null, origin = '', siteContext = {}, startedAt = null, startToleranceMs = 60_000, usedCodes = null, now = Date.now() }) {
   const valid = [];
+  const normalizedUsedCodes = normalizeUsedCodes(usedCodes, now);
   const identity = siteIdentity(origin, siteContext);
   const normPreferred = normalizeSender(preferredAccount);
   let old = false;
@@ -586,6 +683,7 @@ export function rankCandidates(messages, { siteId, sender = null, learnedSenders
           accountEmail: message.accountEmail ?? null,
           accountProvider: message.accountProvider ?? 'gmail',
           localSource: message.localSource ?? null,
+          used: normalizedUsedCodes.has(usedCodeKey(usedMessageId(message), option.code)),
           score: option.score + codePreference + baseBonus
         });
       }
@@ -606,17 +704,25 @@ export function rankCandidates(messages, { siteId, sender = null, learnedSenders
         accountEmail: message.accountEmail ?? null,
         accountProvider: message.accountProvider ?? 'gmail',
         localSource: message.localSource ?? null,
+        used: normalizedUsedCodes.has(usedCodeKey(usedMessageId(message), bestLink.url)),
         score: bestLink.score + linkPreference + baseBonus
       });
     }
   }
+  // A used code is demoted below any unused code that is at least as new, so a
+  // resent code wins even if the used one scored higher. With no such unused
+  // code the used candidate stays ranked normally (flagged `used`) instead of
+  // being hidden, so it can still be copied again from the popup.
+  const demoted = new Set(valid.filter(candidate =>
+    candidate.used && valid.some(other => other !== candidate && !other.used && other.timestamp >= candidate.timestamp)));
   valid.sort((a, b) => {
+    if (demoted.has(a) !== demoted.has(b)) return demoted.has(a) ? 1 : -1;
     if (a.from === b.from && Math.abs(b.timestamp - a.timestamp) > 5000) {
       return b.timestamp - a.timestamp;
     }
     return b.score - a.score || b.timestamp - a.timestamp;
   });
-  if (valid.length > 1 && valid[0].id !== valid[1].id &&
+  if (valid.length > 1 && !demoted.has(valid[0]) && !demoted.has(valid[1]) && valid[0].id !== valid[1].id &&
       (valid[0].code !== valid[1].code || valid[0].link?.url !== valid[1].link?.url || valid[0].accountEmail !== valid[1].accountEmail) &&
       valid[0].score - valid[1].score < 2 && Math.abs(valid[0].timestamp - valid[1].timestamp) < 30_000) {
     return { status: 'ambiguous', candidates: valid.slice(0, 3) };

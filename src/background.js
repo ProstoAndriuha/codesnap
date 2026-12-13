@@ -1,4 +1,4 @@
-import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk } from './core.js';
+import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk, normalizeUsedCodes, isCodeUsed, markCandidateUsed as markUsedInCore } from './core.js';
 import { findMessages, findHistoryMessages, getGmailHistoryId } from './gmail.js';
 import { SessionStore } from './sessions.js';
 import { getAccessTokens, forgetAdditional } from './auth.js';
@@ -84,6 +84,41 @@ async function candidateEnabled(item) {
   return !isWebmailCandidate(item) || await isLocalWebmailEnabled();
 }
 
+// Used verification codes live in chrome.storage.session (bounded, expiring
+// entries keyed by `messageId:code`): they survive service-worker restarts
+// within a browser session but clear automatically when the browser closes.
+let usedCodesMemory = null;
+
+async function loadUsedCodes() {
+  const now = Date.now();
+  if (usedCodesMemory) {
+    usedCodesMemory = normalizeUsedCodes(usedCodesMemory, now);
+    return usedCodesMemory;
+  }
+  try {
+    const stored = await chrome.storage.session?.get?.('usedCodes');
+    usedCodesMemory = normalizeUsedCodes(stored?.usedCodes, now);
+  } catch {
+    usedCodesMemory = new Map();
+  }
+  return usedCodesMemory;
+}
+
+async function rememberUsedCandidate(candidate) {
+  if (!candidate) return;
+  try {
+    const next = markUsedInCore(await loadUsedCodes(), candidate);
+    usedCodesMemory = next;
+    await chrome.storage.session?.set?.({ usedCodes: Object.fromEntries(next) });
+  } catch { /* Used-code tracking is best-effort and never blocks insertion. */ }
+}
+
+function candidateWasUsed(candidate, usedCodes) {
+  if (candidate?.used) return true;
+  const id = candidate?.id ?? (candidate?.from && candidate?.timestamp != null ? `${candidate.from}@${candidate.timestamp}` : null);
+  return isCodeUsed(usedCodes, id, candidate?.code ?? candidate?.link?.url);
+}
+
 function candidatePayload(candidate, sessionId, inline = false) {
   return {
     status: inline && candidate.requiresReview ? 'review' : 'found',
@@ -96,6 +131,7 @@ function candidatePayload(candidate, sessionId, inline = false) {
     from: candidate.from,
     subject: candidate.subject,
     requiresReview: candidate.requiresReview,
+    used: Boolean(candidate.used),
     accountEmail: candidate.accountEmail,
     accountProvider: candidate.accountProvider,
     sessionId
@@ -158,7 +194,8 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
   const searchKey = `${searchKeyBase}|${automatic ? 'auto' : 'manual'}`;
   let previous = sessions.get(key);
   if (previous && !await candidateEnabled(previous)) { sessions.delete(key); previous = null; }
-  const codeNotReplaced = !previous?.used && (!detectedAt || !previous?.timestamp || previous.timestamp >= detectedAt - 5000);
+  const usedCodes = await loadUsedCodes();
+  const codeNotReplaced = !candidateWasUsed(previous, usedCodes) && (!detectedAt || !previous?.timestamp || previous.timestamp >= detectedAt - 5000);
   const sameContext = previous?.origin === origin && (previous.fieldId === fieldId || !fieldId || !previous.fieldId) && previous.searchKeyBase === searchKeyBase && Date.now() - previous.created < SEARCH_WINDOW_SECONDS * 1000;
   if (sameContext && previous.status === 'found' && codeNotReplaced && candidateIsFresh(previous)) {
     return candidatePayload(previous, previous.sessionId, inline);
@@ -252,7 +289,8 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
         origin,
         siteContext,
         startedAt: automatic ? startedAt : null,
-        startToleranceMs: 180_000
+        startToleranceMs: 180_000,
+        usedCodes: await loadUsedCodes()
       });
     };
     let ranked = await rank(messages);
@@ -273,7 +311,7 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
       return {
         status: 'ambiguous',
         message: 'Several recent matches found. Choose the email you requested.',
-        candidates: ranked.candidates.map(({ kind, code, link, withdrawalInfo, timestamp, accountEmail, accountProvider, from, subject, lifetimeSeconds, requiresReview }, index) => ({
+        candidates: ranked.candidates.map(({ kind, code, link, withdrawalInfo, timestamp, accountEmail, accountProvider, from, subject, lifetimeSeconds, requiresReview, used }, index) => ({
           kind,
           code,
           link,
@@ -285,6 +323,7 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
           subject,
           lifetimeSeconds,
           requiresReview,
+          used: Boolean(used),
           index
         })),
         sessionId
@@ -323,6 +362,7 @@ async function insert({ tabId, frameId = 0, origin, sessionId }) {
     const result = await chrome.tabs.sendMessage(tabId, { type: 'INSERT_CODE', code: item.code, origin, sessionId, fieldId: item.fieldId }, { frameId });
     if (result?.status === 'inserted') {
       try { await rememberSender(item); } catch { /* Insertion has already succeeded. */ }
+      await rememberUsedCandidate(item);
       sessions.delete(key);
     }
     return result ?? { status: 'error', message: 'Verification field not found.' };
@@ -342,6 +382,7 @@ async function openLink({ tabId, frameId = 0, origin, sessionId }) {
   try { parsed = new URL(item.link.url); } catch { return { status: 'error', message: 'Invalid verification link.' }; }
   if (parsed.protocol !== 'https:') return { status: 'error', message: 'Only HTTPS links are supported.' };
   try { await rememberSender(item); } catch { /* Best effort. */ }
+  await rememberUsedCandidate(item);
   sessions.delete(key);
   await chrome.tabs.create({ url: parsed.href, active: true });
   return { status: 'opened', url: parsed.href };
@@ -397,6 +438,7 @@ async function insertDual({ tabId, frameId = 0, origin, sessionId, siteContext =
     }, { frameId });
     if (result?.status === 'inserted_dual' || result?.status === 'inserted_email_only') {
       try { await rememberSender(item); } catch { /* Best effort. */ }
+      await rememberUsedCandidate(item);
       sessions.delete(key);
     }
     return result ?? { status: 'error', message: 'Verification fields not found.' };
@@ -414,6 +456,7 @@ async function handleWebmailPush(request, sender) {
   if (!(await isLocalWebmailEnabled())) return { status: 'disabled' };
 
   const { accountSelections = {}, mutedOrigins = [], learnedAccounts = {} } = await chrome.storage.local.get(['accountSelections', 'mutedOrigins', 'learnedAccounts']);
+  const usedCodes = await loadUsedCodes();
   let pushedCount = 0;
 
   for (const [key, session] of sessions.entries()) {
@@ -423,7 +466,7 @@ async function handleWebmailPush(request, sender) {
     const targetFrameId = Number(frameStr || 0);
     if (!Number.isInteger(targetTabId) || targetTabId === sender.tab.id) continue;
     if (Array.isArray(mutedOrigins) && mutedOrigins.includes(session.origin)) continue;
-    if (session.status === 'found' && !session.used && candidateIsFresh(session)) continue;
+    if (session.status === 'found' && !candidateWasUsed(session, usedCodes) && candidateIsFresh(session)) continue;
     if (Date.now() - session.created > SEARCH_WINDOW_SECONDS * 1000) continue;
 
     const selected = accountSelections[session.origin] ?? 'all';
@@ -446,7 +489,8 @@ async function handleWebmailPush(request, sender) {
       origin: session.origin,
       siteContext: session.siteContext ?? {},
       startedAt: session.startedAt,
-      startToleranceMs: 180_000
+      startToleranceMs: 180_000,
+      usedCodes
     });
 
     if (ranked.status === 'found') {
@@ -582,6 +626,7 @@ async function triggerQuickFill(tab, info = null) {
       const sessionItem = sessions.get(sessionKey(tabId, frameId));
       if (sessionItem) {
         try { await rememberSender(sessionItem); } catch { /* Best effort. */ }
+        await rememberUsedCandidate(sessionItem);
         sessions.delete(sessionKey(tabId, frameId));
       }
       await notifyInlineToast(tabId, frameId, '✓ Код вставлен в активное поле');
@@ -591,6 +636,8 @@ async function triggerQuickFill(tab, info = null) {
       const sessionItem = sessions.get(sessionKey(tabId, frameId));
       if (sessionItem) {
         try { await rememberSender(sessionItem); } catch { /* Best effort. */ }
+        await rememberUsedCandidate(sessionItem);
+        sessionItem.used = true;
       }
       await scheduleClipboardClear();
       await notifyInlineToast(tabId, frameId, `✓ Код ${emailRes.code} скопирован в буфер`);
@@ -626,6 +673,7 @@ async function trustCandidate({ tabId, origin, sessionId }) {
   if (!await candidateEnabled(item)) return { status: 'expired', message: 'Local webmail is disabled.' };
   if (!item || !(await tabMatches(tabId, origin, item.fieldId))) return { status: 'expired', message: 'Search again.' };
   await rememberSender(item);
+  await rememberUsedCandidate(item);
   item.used = true;
   return { status: 'remembered' };
 }

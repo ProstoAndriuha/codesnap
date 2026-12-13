@@ -26,6 +26,8 @@ h2{margin:0;font-size:14px;font-weight:750}
 .result{margin-top:13px;min-height:34px;color:#78849a;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
 .result .code-button{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin:0;padding:11px 12px;border:1px solid #bcc9fd;border-radius:11px;background:#edf1ff;color:#243bb5;text-align:left;font-size:22px;font-weight:800;transition:background .15s,border-color .15s}
 .result .code-button:hover{border-color:#7387ec;background:#e4eaff}
+.result .code-button.used-code{opacity:.55}
+.choice.used-choice{opacity:.55}
 .code-digits{display:flex;gap:4px;max-width:100%}
 .code-digit{display:grid;place-items:center;flex:1;min-width:0;height:36px;border:1px solid #d1d9fc;border-radius:7px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:0}
 .code-action{font-size:11px;font-weight:700;letter-spacing:0;color:#4d60c1}
