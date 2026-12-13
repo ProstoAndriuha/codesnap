@@ -1,6 +1,7 @@
 import { importBackground } from './content-harness.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { resetGmailCooldown } from '../src/gmail.js';
 
 test('iframe insertion is routed only to the frame that requested the code', async () => {
   const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch, setInterval: globalThis.setInterval };
@@ -200,6 +201,39 @@ test('automatic watch falls back to recent mail for an unknown site and generic 
     assert.equal(queries.length, 2);
     assert.match(queries[1], /^after:\d+$/);
   } finally {
+    globalThis.chrome = prior.chrome; globalThis.fetch = prior.fetch; globalThis.setInterval = prior.setInterval;
+  }
+});
+
+test('Gmail 403 rateLimit pauses automatic checks and the popup reports when checks resume', async () => {
+  const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch, setInterval: globalThis.setInterval };
+  let listener;
+  let gmailCalls = 0;
+  globalThis.setInterval = () => 1;
+  resetGmailCooldown();
+  globalThis.chrome = {
+    storage: { local: { get: async () => ({ senders: {}, learnedSenders: {}, primaryEmail: 'primary@example.com', accountSelections: {} }), set: async () => {} }, session: { get: async () => ({ extraAccounts: [] }), set: async () => {} } },
+    identity: { getAuthToken: async () => ({ token: 'test-token' }), removeCachedAuthToken: async () => {} },
+    tabs: { get: async () => ({}), sendMessage: async (_id, request) => request.type === 'FIELD_STATUS' ? { origin: 'https://example.com', fieldId: 'email-code' } : { status: 'inserted' }, onRemoved: { addListener() {} }, onUpdated: { addListener() {} } },
+    runtime: { onMessage: { addListener(fn) { listener = fn; } } }
+  };
+  globalThis.fetch = async () => {
+    gmailCalls++;
+    return { ok: false, status: 403, headers: new Headers({ 'Retry-After': '45' }), json: async () => ({ error: { code: 403, message: 'Rate limit exceeded', errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }] } }) };
+  };
+  try {
+    await importBackground(`../src/background.js?cooldown=${Math.random()}`);
+    const automatic = await new Promise(resolve => listener({ type: 'SEARCH_INLINE', origin: 'https://example.com', fieldId: 'email-code', automatic: true, channel: 'email' }, { tab: { id: 5 }, url: 'https://example.com/verify' }, resolve));
+    assert.equal(automatic.status, 'rate_limited');
+    assert.match(automatic.message, /^Gmail is busy\. Checks will resume after 4\d seconds\.$/);
+    const callsAfterFirst = gmailCalls;
+    const manual = await new Promise(resolve => listener({ type: 'SEARCH_POPUP', tabId: 5, origin: 'https://example.com', siteId: 'generic', fieldId: 'email-code' }, {}, resolve));
+    assert.equal(manual.status, 'rate_limited');
+    assert.ok(manual.retryAfterSeconds > 0 && manual.retryAfterSeconds <= 45);
+    assert.match(manual.message, /Checks will resume after \d+ seconds/);
+    assert.equal(gmailCalls, callsAfterFirst, 'no Gmail request is sent while the cooldown lasts');
+  } finally {
+    resetGmailCooldown();
     globalThis.chrome = prior.chrome; globalThis.fetch = prior.fetch; globalThis.setInterval = prior.setInterval;
   }
 });

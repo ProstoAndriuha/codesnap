@@ -53,9 +53,103 @@ function captureServerDateSkew(response, reqStart, reqEnd) {
   }
 }
 
+export const GMAIL_COOLDOWN_BASE_MS = 30_000;
+export const GMAIL_COOLDOWN_MAX_MS = 15 * 60_000;
+const RETRY_AFTER_MAX_MS = 60 * 60_000;
+const RATE_LIMIT_REASON = /rate_?limit|userrate|quota/i;
+const COOLDOWN_STORAGE_KEY = 'gmailCooldown';
+
+let cooldownUntil = 0;
+let cooldownStrikes = 0;
+let cooldownHydrated = false;
+
+// Gmail reports per-user and per-project throttling as HTTP 403 or 429 with a JSON body such as
+// { error: { errors: [{ reason: 'userRateLimitExceeded' }] } } or { error: { status: 'RESOURCE_EXHAUSTED' } }.
+export function gmailRateLimitReason(body) {
+  const error = body && typeof body === 'object' ? body.error : null;
+  if (!error || typeof error !== 'object') return null;
+  const reasons = [...(Array.isArray(error.errors) ? error.errors : []), ...(Array.isArray(error.details) ? error.details : [])]
+    .map(item => item?.reason)
+    .filter(reason => typeof reason === 'string');
+  const hit = reasons.find(reason => RATE_LIMIT_REASON.test(reason));
+  if (hit) return hit;
+  return error.status === 'RESOURCE_EXHAUSTED' ? 'RESOURCE_EXHAUSTED' : null;
+}
+
+export function parseRetryAfter(value, now = Date.now()) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  if (/^\d+(?:\.\d+)?$/.test(text)) return Math.round(Number(text) * 1000);
+  const at = Date.parse(text);
+  return Number.isFinite(at) ? Math.max(0, at - now) : null;
+}
+
+function retryAfterFromBody(body, now) {
+  const match = /retry after (\S+)/i.exec(String(body?.error?.message ?? ''));
+  return match ? parseRetryAfter(match[1].replace(/[.,;]+$/, ''), now) : null;
+}
+
+export function gmailCooldownMs(strike, retryAfterMs = null) {
+  if (Number.isFinite(retryAfterMs) && retryAfterMs >= 0) return Math.min(RETRY_AFTER_MAX_MS, Math.max(1000, retryAfterMs));
+  return Math.min(GMAIL_COOLDOWN_MAX_MS, GMAIL_COOLDOWN_BASE_MS * Math.pow(2, Math.max(0, strike - 1)));
+}
+
+export function getGmailCooldown(now = Date.now()) {
+  const remainingMs = Math.max(0, cooldownUntil - now);
+  return { active: remainingMs > 0, until: remainingMs > 0 ? cooldownUntil : 0, remainingMs };
+}
+
+export function resetGmailCooldown() {
+  cooldownUntil = 0;
+  cooldownStrikes = 0;
+  cooldownHydrated = false;
+}
+
+export function describeGmailCooldown(remainingMs) {
+  const seconds = Math.max(1, Math.ceil(remainingMs / 1000));
+  if (seconds < 90) return `Gmail is busy. Checks will resume after ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`;
+  return `Gmail is busy. Checks will resume after about ${Math.ceil(seconds / 60)} minutes.`;
+}
+
+// The MV3 service worker can be stopped mid-cooldown, so the deadline is mirrored to session storage.
+async function hydrateCooldown() {
+  if (cooldownHydrated) return;
+  cooldownHydrated = true;
+  try {
+    const stored = (await globalThis.chrome?.storage?.session?.get?.(COOLDOWN_STORAGE_KEY))?.[COOLDOWN_STORAGE_KEY];
+    if (Number.isFinite(stored?.until) && stored.until > cooldownUntil) {
+      cooldownUntil = stored.until;
+      cooldownStrikes = Math.max(cooldownStrikes, Number(stored.strikes) || 0);
+    }
+  } catch { /* In-memory cooldown still applies. */ }
+}
+
+function startCooldown(retryAfterMs, now = Date.now()) {
+  if (now >= cooldownUntil) cooldownStrikes++;
+  cooldownUntil = Math.max(cooldownUntil, now + gmailCooldownMs(cooldownStrikes, retryAfterMs));
+  try {
+    globalThis.chrome?.storage?.session?.set?.({ [COOLDOWN_STORAGE_KEY]: { until: cooldownUntil, strikes: cooldownStrikes } })?.catch?.(() => {});
+  } catch { /* Best effort. */ }
+  return cooldownUntil - now;
+}
+
+function rateLimitError(retryAfterMs) {
+  const error = new Error('RATE_LIMIT');
+  error.retryAfterMs = retryAfterMs;
+  return error;
+}
+
+async function readErrorBody(response) {
+  try { return typeof response.json === 'function' ? await response.json() : null; } catch { return null; }
+}
+
 export async function apiFetch(url, token, retries = 3) {
+  await hydrateCooldown();
   let attempt = 0;
   while (true) {
+    const cooldown = getGmailCooldown();
+    if (cooldown.active) throw rateLimitError(cooldown.remainingMs);
     let response;
     let reqStart = Date.now();
     try {
@@ -71,6 +165,15 @@ export async function apiFetch(url, token, retries = 3) {
     }
     captureServerDateSkew(response, reqStart, Date.now());
 
+    if (response.status === 403 || response.status === 429) {
+      const now = Date.now();
+      const body = await readErrorBody(response);
+      const retryAfterMs = parseRetryAfter(response.headers?.get?.('Retry-After'), now) ?? retryAfterFromBody(body, now);
+      if (gmailRateLimitReason(body) || (response.status === 429 && (retryAfterMs !== null || attempt >= retries))) {
+        throw rateLimitError(startCooldown(retryAfterMs, now));
+      }
+    }
+
     if (response.status === 429 || (response.status >= 500 && response.status <= 504)) {
       if (attempt < retries) {
         attempt++;
@@ -81,7 +184,6 @@ export async function apiFetch(url, token, retries = 3) {
         await new Promise(resolve => setTimeout(resolve, delay));
         continue;
       }
-      if (response.status === 429) throw new Error('RATE_LIMIT');
       throw new Error('GMAIL_UNAVAILABLE');
     }
 
@@ -89,6 +191,7 @@ export async function apiFetch(url, token, retries = 3) {
     if (response.status === 403) throw new Error('PERMISSION_DENIED');
     if (response.status === 404 && url.startsWith(HISTORY_API)) throw new Error('HISTORY_EXPIRED');
     if (!response.ok) throw new Error('GMAIL_UNAVAILABLE');
+    cooldownStrikes = 0;
     return response.json();
   }
 }
