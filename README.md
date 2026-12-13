@@ -52,6 +52,27 @@ npx codesnap-otp phishing https://github.com --json
 npx codesnap-otp unwrap "https://www.google.com/url?q=https://github.com/session"
 ```
 
+**Wait for the email in E2E tests** with `otpAfter(action, options)`: it records `startedAt = Date.now()` right before `action()`, then polls your `fetchMessages()` until a message sent after `startedAt` holds a code or link (older messages are ignored):
+
+```js
+import { otpAfter, VerificationTimeoutError } from 'codesnap-otp';
+
+const { code, link, message, elapsedMs } = await otpAfter(
+  () => page.getByRole('button', { name: 'Continue' }).click(),
+  {
+    // Return the inbox as EmailMessage objects ({ from, subject, body, html, timestamp });
+    // forward `signal` to fetch() so a timeout or abort cancels the request.
+    fetchMessages: ({ signal }) => fetchMailpitMessages('http://localhost:8025', recipient, { signal }),
+    origin: 'https://app.example.com',
+    timeoutMs: 30_000,   // default 30000, counted from when polling starts
+    pollIntervalMs: 500, // default 500
+    signal: AbortSignal.timeout(60_000) // optional: cancel from outside
+  }
+);
+```
+
+`waitForVerification(options)` does the same without an action (`startedAt` defaults to the call time). Both reject with `VerificationTimeoutError` (with `timeoutMs`, `elapsedMs` and `attempts`) on timeout, or with `signal.reason` when aborted. Messages without a numeric `timestamp` (ms) are skipped, and `startToleranceMs` (default 1000) allows for mail dated up to a second before `startedAt`.
+
 See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready-to-use Playwright + Mailpit E2E recipe.
 
 ---
