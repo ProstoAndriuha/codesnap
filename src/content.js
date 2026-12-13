@@ -54,6 +54,22 @@
   let lastTypedIdentifier = null;
   const t = (key, fallback) => chrome.i18n?.getMessage(key) || fallback;
   const observedRoots = new WeakSet();
+  // Smart Polling signals (docs/smart-polling.md): reported to the
+  // background worker so its tier can fail open on real verification
+  // flows and go idle while the user just browses. Deduped per
+  // kind+URL+field so mutation storms do not spam the worker; an SPA
+  // href change resets the key so the new screen reports again.
+  let lastPollSignalKey = null;
+  let lastPollUrl = location.href;
+  function reportPollSignal(kind, extra = {}) {
+    const key = [kind, location.href, extra.fieldType || '', extra.channel || ''].join('|');
+    if (kind !== 'recent_submit' && key === lastPollSignalKey) return;
+    lastPollSignalKey = key;
+    try {
+      const sent = chrome.runtime.sendMessage({ type: 'POLL_SIGNAL', kind, url: location.href, origin: location.origin, ...extra });
+      sent?.catch?.(() => {});
+    } catch { /* Background unreachable; local watch still runs. */ }
+  }
 
   const delays = [0, 1500, 2500, 4000, 4000];
   const reloadMessage = 'CodeSnap was updated. Reload this page to reconnect it.';
@@ -832,12 +848,19 @@
     chip.textContent = 'Finding…'; chip.title = 'Checking mail. Click to search now.';
     if (siteHasTotpHint() && detector.detect2FA?.(document)) void refreshInlineTotp(expectedFieldId);
     const searchDelays = automatic ? delays : [0, 2000, 3000, 4000];
+    let serverPollDelayMs = null;
     try {
-      for (const delay of searchDelays) {
+      for (let attempt = 0; attempt < searchDelays.length; attempt++) {
+        // First attempt is always immediate (wake-up); later retries use
+        // the background Smart Polling tier when it answered, else the
+        // historical fixed delays.
+        const delay = attempt === 0 ? 0 : (serverPollDelayMs ?? searchDelays[attempt]);
         if (delay) await new Promise(resolve => setTimeout(resolve, delay));
         if (!document.defaultView || generation !== watchGeneration || fieldId !== expectedFieldId || !field?.anchor?.isConnected || isOriginMuted()) return;
         const result = await timedSearch({ type: 'SEARCH_INLINE', origin: location.origin, fieldId, detectedAt, channel: field.channel, automatic, siteContext: context() });
         if (!document.defaultView || generation !== watchGeneration || fieldId !== expectedFieldId) return;
+        const hintedDelay = Number(result?.polling?.nextDelayMs);
+        if (Number.isFinite(hintedDelay) && hintedDelay > 0) serverPollDelayMs = Math.min(hintedDelay, 60_000);
         if (result.status === 'found') {
           code = result.code ?? null; link = result.link ?? null; sessionId = result.sessionId;
           codeDetails = result; choices = null; webmailHint = null;
@@ -982,7 +1005,9 @@
 
   function paint() {
     observeRoots();
+    if (location.href !== lastPollUrl) { lastPollUrl = location.href; lastPollSignalKey = null; }
     if (isOriginMuted()) {
+      reportPollSignal('no_field');
       watchGeneration++; searching = false;
       stopTotpTimer(); stopChipExpiryTimer();
       field = null; fieldId = null; detectedAt = null; code = null; link = null; webmailHint = null; sessionId = null; review = null; notice = null; codeDetails = null; choices = null; totpDetails = null; closePanel();
@@ -998,6 +1023,7 @@
       found = detector.detect(document, { allow2fa: true, customField: cf }) ?? null;
     }
     if (!found) {
+      reportPollSignal('no_field');
       watchGeneration++; searching = false;
       stopTotpTimer(); stopChipExpiryTimer();
       field = null; fieldId = null; detectedAt = null; code = null; link = null; webmailHint = null; sessionId = null; review = null; notice = null; codeDetails = null; choices = null; totpDetails = null; closePanel();
@@ -1005,6 +1031,10 @@
       return;
     }
     if (!sameField(field, found)) {
+      // Newly mounted OTP / link prompt (including delayed SPA widgets):
+      // tell the background worker now; the automatic watch below starts
+      // its immediate check in this same tick.
+      reportPollSignal(found.type === 'link-prompt' ? 'link_prompt_detected' : 'field_detected', { fieldType: found.type, channel: found.channel ?? null });
       watchGeneration++; searching = false;
       stopTotpTimer(); stopChipExpiryTimer();
       closePanel(); review = null; notice = null; codeDetails = null; choices = null; totpDetails = null; selectedTotpId = null;
@@ -1566,6 +1596,18 @@
       observer.observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'aria-labelledby', 'aria-describedby', 'aria-hidden', 'maxlength', 'autocomplete', 'type', 'inputmode', 'pattern', 'disabled', 'readonly', 'hidden', 'inert', 'style', 'class', 'contenteditable'] });
     }
   }
+  // A submit on a login/signup/2FA/reset screen (or a form holding
+  // credentials/a code field) means a code was just requested, even
+  // though the next screen has not mounted yet: boost the poller now
+  // instead of waiting to detect its field.
+  document.addEventListener('submit', event => {
+    if (!event.isTrusted || reloadRequired) return;
+    const form = event.target;
+    const formUrl = `${location.pathname} ${location.search} ${form?.getAttribute?.('action') ?? ''}`.toLowerCase();
+    const authLike = /(?:login|log-?in|sign-?in|signup|sign-?up|register|verify|verification|confirm|check-?email|magic|reset|forgot|2fa|mfa|totp|otp|auth)/i.test(formUrl);
+    const hasCredentialOrCode = Boolean(form?.querySelector?.('input[type="password"], input[autocomplete="one-time-code"], input[name*="email"], input[id*="otp"], input[name*="otp"], input[name*="code"]'));
+    if (authLike || hasCredentialOrCode) reportPollSignal('recent_submit');
+  }, true);
   document.addEventListener('focusin', () => { clearTimeout(debounceTimer); debounceTimer = setTimeout(paint, 40); }, true);
   document.addEventListener('click', event => {
     if (!event.isTrusted) return;
@@ -1578,6 +1620,7 @@
     if (/(?:\bsms\b|text message|authenticator|\btotp\b|смс|аутентификатор)/i.test(label) ||
       (!/(?:email|e-mail|mail|почт|courriel|[a-z0-9._%*+-]+@(?:[a-z0-9*.-]+\.)+[a-z*]{2,})/i.test(nearby) && field?.channel !== 'email' && field?.channel !== 'unknown')) return;
     requestedAt = Date.now();
+    reportPollSignal('recent_submit');
     watchGeneration++; searching = false; stopChipExpiryTimer();
     code = null; link = null; webmailHint = null; sessionId = null; review = null; codeDetails = null; choices = null; closePanel();
     fieldId = crypto.randomUUID(); detectedAt = requestedAt; completedFieldId = null;
