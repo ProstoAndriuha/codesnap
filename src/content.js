@@ -34,6 +34,8 @@
   let totpEnabled = false;
   let totpSiteHints = [];
   let mutedOrigins = [];
+  let siteRulesMode = 'blocklist';
+  let siteRules = [];
   let phishingTrustedOrigins = [];
   let customFieldSelectors = {};
   let phishingAlert = { suspicious: false };
@@ -79,8 +81,34 @@
     return /(?:extension context invalidated|context.*(?:destroyed|invalidated))/i.test(String(error?.message ?? ''));
   }
 
+  function normalizeSiteRule(value) {
+    const raw = String(value ?? '').trim().toLowerCase();
+    if (!raw) return null;
+    let host = raw;
+    if (raw.includes('://')) {
+      try { host = new URL(raw).hostname.toLowerCase(); } catch { return null; }
+    } else {
+      host = raw.replace(/^[*.]+/, '').split('/')[0].split(':')[0].split('?')[0].split('#')[0];
+    }
+    host = host.replace(/\.$/, '').trim();
+    if (!host || !/^[a-z0-9.-]+$/.test(host) || !host.includes('.')) return null;
+    return host;
+  }
+
+  function isOriginBlockedByRules() {
+    const host = location.hostname.toLowerCase();
+    const rules = Array.isArray(siteRules) ? siteRules : [];
+    const matched = rules.some(rule => {
+      const normalizedRule = normalizeSiteRule(rule);
+      return normalizedRule && (host === normalizedRule || host.endsWith(`.${normalizedRule}`));
+    });
+    return siteRulesMode === 'allowlist' ? !matched : matched;
+  }
+
   function isOriginMuted() {
-    return Array.isArray(mutedOrigins) && mutedOrigins.includes(location.origin);
+    if (siteRulesMode === 'allowlist') return isOriginBlockedByRules();
+    if (Array.isArray(mutedOrigins) && mutedOrigins.includes(location.origin)) return true;
+    return isOriginBlockedByRules();
   }
 
   function currentCustomField() {
@@ -149,6 +177,8 @@
       const result = await chrome.runtime.sendMessage({ type: 'MUTE_CONTENT_ORIGIN' });
       if (result?.status !== 'ok') return;
       mutedOrigins = [...new Set([...mutedOrigins, location.origin])];
+      if (Array.isArray(result.siteRules)) siteRules = result.siteRules;
+      if (result.mode === 'allowlist' || result.mode === 'blocklist') siteRulesMode = result.mode;
       closePanel();
       paint();
       showToast(`CodeSnap скрыт на ${location.hostname}`);
@@ -1855,6 +1885,8 @@
     totpEnabled = settings.totpEnabled === true;
     totpSiteHints = Array.isArray(settings.totpSiteHints) ? settings.totpSiteHints : [];
     mutedOrigins = Array.isArray(settings.mutedOrigins) ? settings.mutedOrigins : [];
+    siteRulesMode = settings.siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+    siteRules = Array.isArray(settings.siteRules) ? settings.siteRules : [];
     phishingTrustedOrigins = Array.isArray(settings.phishingTrustedOrigins) ? settings.phishingTrustedOrigins : [];
     customFieldSelectors = settings.customFieldSelectors && typeof settings.customFieldSelectors === 'object' ? settings.customFieldSelectors : {};
     autoWatch = settings.autoWatch !== false;
@@ -1886,6 +1918,14 @@
     }
     if (area === 'local' && changes.mutedOrigins) {
       mutedOrigins = Array.isArray(changes.mutedOrigins.newValue) ? changes.mutedOrigins.newValue : [];
+      paint();
+    }
+    if (area === 'local' && changes.siteRulesMode) {
+      siteRulesMode = changes.siteRulesMode.newValue === 'allowlist' ? 'allowlist' : 'blocklist';
+      paint();
+    }
+    if (area === 'local' && changes.siteRules) {
+      siteRules = Array.isArray(changes.siteRules.newValue) ? changes.siteRules.newValue : [];
       paint();
     }
     if (area === 'local' && changes.phishingTrustedOrigins) {

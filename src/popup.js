@@ -1,4 +1,4 @@
-import { siteForOrigin, SITES, candidateIsFresh } from './core.js';
+import { siteForOrigin, SITES, candidateIsFresh, normalizeSiteRule, isOriginBlockedBySiteRules } from './core.js';
 import { listAccounts, connectPrimary, connectAdditional, forgetAdditional, describeAuthError } from './auth.js';
 import { LOCAL_MAIL_PROVIDERS } from './local-mail.js';
 
@@ -15,6 +15,8 @@ let searchGeneration = 0;
 let totpSiteMatch = null;
 let totpVault = null;
 let isSiteMuted = false;
+let siteRulesMode = 'blocklist';
+let siteRules = [];
 let liveTicker = null;
 let refreshingTotp = false;
 let authController = null;
@@ -61,13 +63,108 @@ function updateDualFillVisibility() {
   wrap.hidden = !ready;
 }
 
+function currentSiteHost() {
+  try { return normalizeSiteRule(new URL(origin).hostname); } catch { return null; }
+}
+
+function siteRuleBlocked() {
+  return Boolean(origin?.startsWith('https://')) && isOriginBlockedBySiteRules(origin, siteRules, siteRulesMode);
+}
+
 function renderMuteControl() {
   const btn = $('toggleMuteSite');
   if (!btn || !origin?.startsWith('https://')) return;
   btn.hidden = false;
-  btn.textContent = isSiteMuted
+  const host = currentSiteHost();
+  const blocked = siteRuleBlocked();
+  isSiteMuted = blocked;
+  if (siteRulesMode === 'allowlist') {
+    const allowed = host && siteRules.some(rule => rule === host);
+    btn.textContent = allowed
+      ? `× ${t('muteThisSite', 'Hide chip on this site')}`
+      : `✓ ${t('unmuteThisSite', 'Enable chip on this site')}`;
+    return;
+  }
+  btn.textContent = blocked
     ? `✓ ${t('unmuteThisSite', 'Enable chip on this site')}`
     : `× ${t('muteThisSite', 'Hide chip on this site')}`;
+}
+
+function renderSiteRules() {
+  const list = $('siteRulesList');
+  const mode = $('siteRulesMode');
+  const hint = $('siteRulesHint');
+  if (mode) mode.value = siteRulesMode;
+  if (hint) {
+    hint.textContent = siteRulesMode === 'allowlist'
+      ? 'Allowlist mode: inline chip/auto-detect runs only on listed domains (subdomains included).'
+      : 'Blocklist mode: inline chip/auto-detect never runs on listed domains (subdomains included).';
+  }
+  if (!list) return;
+  list.replaceChildren();
+  if (!siteRules.length) {
+    const empty = document.createElement('div');
+    empty.className = 'site-rule-empty';
+    empty.textContent = 'No domains yet.';
+    list.append(empty);
+    return;
+  }
+  for (const rule of siteRules) {
+    const row = document.createElement('div');
+    row.className = 'site-rule-row';
+    const host = document.createElement('span');
+    host.className = 'site-rule-host';
+    host.textContent = rule;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'text-button';
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', () => { void removeSiteRule(rule); });
+    row.append(host, remove);
+    list.append(row);
+  }
+}
+
+async function persistSiteRules() {
+  siteRules = [...new Set(siteRules.map(normalizeSiteRule).filter(Boolean))].sort();
+  const patch = { siteRulesMode, siteRules };
+  if (origin?.startsWith('https://')) {
+    const { mutedOrigins = [] } = await chrome.storage.local.get('mutedOrigins');
+    const list = Array.isArray(mutedOrigins) ? mutedOrigins.filter(x => typeof x === 'string') : [];
+    const blocked = isOriginBlockedBySiteRules(origin, siteRules, siteRulesMode);
+    if (siteRulesMode === 'allowlist') {
+      // In allowlist mode, mutedOrigins is not the source of truth; keep list but ensure current origin not marked muted.
+      patch.mutedOrigins = list.filter(x => x !== origin);
+    } else {
+      // Blocklist mode: keep existing muted origins and sync current origin with rule match.
+      const hasOrigin = list.includes(origin);
+      const host = currentSiteHost();
+      const hostInRules = Boolean(host && siteRules.includes(host));
+      if (blocked || hostInRules) patch.mutedOrigins = hasOrigin ? list : [...list, origin];
+      else patch.mutedOrigins = list.filter(x => x !== origin);
+    }
+    isSiteMuted = blocked || (siteRulesMode === 'blocklist' && Array.isArray(patch.mutedOrigins) && patch.mutedOrigins.includes(origin));
+  }
+  await chrome.storage.local.set(patch);
+  renderSiteRules();
+  renderMuteControl();
+  renderFieldStatus();
+}
+
+async function addSiteRule(rawValue) {
+  const host = normalizeSiteRule(rawValue);
+  if (!host) {
+    show('Enter a valid domain (example.com).', false);
+    return false;
+  }
+  if (!siteRules.includes(host)) siteRules.push(host);
+  await persistSiteRules();
+  return true;
+}
+
+async function removeSiteRule(rule) {
+  siteRules = siteRules.filter(x => x !== rule);
+  await persistSiteRules();
 }
 
 function renderProState() {
@@ -690,8 +787,10 @@ async function init() {
   applyI18n();
   const manifest = chrome.runtime.getManifest?.();
   if (manifest?.version && $('appVersion')) $('appVersion').textContent = manifest.version;
-  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey']);
+  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'siteRulesMode', 'siteRules', 'proLicenseKey']);
   const { autoWatch, detailedPopup, localWebmailEnabled, autoClearClipboard, mutedOrigins } = settings ?? {};
+  siteRulesMode = settings?.siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+  siteRules = Array.isArray(settings?.siteRules) ? settings.siteRules.map(normalizeSiteRule).filter(Boolean) : [];
   if (settings?.proLicenseKey) {
     await refreshProStatus();
   } else {
@@ -709,7 +808,8 @@ async function init() {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try { origin = new URL(tab.url).origin; } catch { show('Open an HTTPS website to search for a code.'); $('search').disabled = true; return; }
   if (!origin.startsWith('https://')) { show('Open an HTTPS website to search for a code.'); $('search').disabled = true; return; }
-  isSiteMuted = Array.isArray(mutedOrigins) && mutedOrigins.includes(origin);
+  isSiteMuted = (Array.isArray(mutedOrigins) && mutedOrigins.includes(origin)) || isOriginBlockedBySiteRules(origin, siteRules, siteRulesMode);
+  renderSiteRules();
   renderMuteControl();
   siteId = siteForOrigin(origin) ?? 'generic';
   if ($('totpIssuerInput') && !$('totpIssuerInput').value) {
@@ -760,13 +860,30 @@ $('dualFillBtn')?.addEventListener('click', async () => {
 
 $('toggleMuteSite')?.addEventListener('click', async () => {
   if (!origin?.startsWith('https://')) return;
-  const data = (await chrome.storage.local.get('mutedOrigins')) ?? {};
-  const list = Array.isArray(data.mutedOrigins) ? data.mutedOrigins : [];
-  const next = list.includes(origin) ? list.filter(x => x !== origin) : [...list, origin];
-  isSiteMuted = next.includes(origin);
-  await chrome.storage.local.set({ mutedOrigins: next });
-  renderMuteControl();
-  renderFieldStatus();
+  const host = currentSiteHost();
+  if (!host) return;
+  const { mutedOrigins = [] } = await chrome.storage.local.get('mutedOrigins');
+  const mutedList = Array.isArray(mutedOrigins) ? mutedOrigins : [];
+
+  if (siteRulesMode === 'allowlist') {
+    if (siteRules.includes(host)) siteRules = siteRules.filter(x => x !== host);
+    else siteRules.push(host);
+    await persistSiteRules();
+    return;
+  }
+
+  if (siteRules.includes(host) || mutedList.includes(origin) || isOriginBlockedBySiteRules(origin, siteRules, siteRulesMode)) {
+    siteRules = siteRules.filter(x => x !== host);
+    await chrome.storage.local.set({ mutedOrigins: mutedList.filter(x => x !== origin), siteRules, siteRulesMode });
+    isSiteMuted = isOriginBlockedBySiteRules(origin, siteRules, siteRulesMode);
+    renderSiteRules();
+    renderMuteControl();
+    renderFieldStatus();
+    return;
+  }
+
+  siteRules.push(host);
+  await persistSiteRules();
 });
 
 $('phishingTrustBtn')?.addEventListener('click', async () => {
@@ -992,6 +1109,19 @@ $('detailedPopup').addEventListener('change', async () => {
 $('autoClearClipboard')?.addEventListener('change', async () => {
   await chrome.storage.local.set({ autoClearClipboard: $('autoClearClipboard').checked });
 });
+
+$('siteRulesMode')?.addEventListener('change', async () => {
+  siteRulesMode = $('siteRulesMode').value === 'allowlist' ? 'allowlist' : 'blocklist';
+  await persistSiteRules();
+});
+
+$('siteRuleForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const input = $('siteRuleInput');
+  const ok = await addSiteRule(input?.value ?? '');
+  if (ok && input) input.value = '';
+});
+
 
 $('showWithdrawalDetails')?.addEventListener('change', async () => {
   if ($('showWithdrawalDetails').checked && !proStatus?.isPro) {

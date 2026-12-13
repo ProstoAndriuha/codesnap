@@ -92,6 +92,43 @@ export function trustedOrigin(origin, siteId) {
   return Boolean(SITES[siteId]?.origins.includes(origin));
 }
 
+export function normalizeSiteRule(value) {
+  const raw = String(value ?? '').trim().toLowerCase();
+  if (!raw) return null;
+  let host = raw;
+  if (raw.includes('://')) {
+    try { host = new URL(raw).hostname.toLowerCase(); } catch { return null; }
+  } else {
+    host = raw.replace(/^[*.]+/, '').split('/')[0].split(':')[0].split('?')[0].split('#')[0];
+  }
+  host = host.replace(/\.$/, '').trim();
+  if (!host || !/^[a-z0-9.-]+$/.test(host) || !host.includes('.')) return null;
+  return host;
+}
+
+export function matchesSiteRule(hostname, rule) {
+  const host = String(hostname ?? '').trim().toLowerCase().replace(/\.$/, '');
+  const normalizedRule = normalizeSiteRule(rule);
+  if (!host || !normalizedRule) return false;
+  return host === normalizedRule || host.endsWith(`.${normalizedRule}`);
+}
+
+export function isHostnameBlockedByRules(hostname, rules, mode = 'blocklist') {
+  const host = String(hostname ?? '').trim().toLowerCase().replace(/\.$/, '');
+  const list = Array.isArray(rules) ? rules : [];
+  const matched = list.some(rule => matchesSiteRule(host, rule));
+  if (mode === 'allowlist') return !matched;
+  return matched;
+}
+
+export function isOriginBlockedBySiteRules(origin, rules, mode = 'blocklist') {
+  let hostname = '';
+  try { hostname = new URL(String(origin ?? '')).hostname.toLowerCase(); } catch { hostname = ''; }
+  if (!hostname) return mode === 'allowlist';
+  return isHostnameBlockedByRules(hostname, rules, mode);
+}
+
+
 export function normalizeSender(value) {
   const match = /(?:^|<|\s)([a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,})(?:>|$|\s)/i.exec(String(value ?? '').trim());
   return match?.[1].toLowerCase() ?? null;

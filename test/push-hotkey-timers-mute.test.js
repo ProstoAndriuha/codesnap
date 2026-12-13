@@ -283,7 +283,8 @@ test('Item 5 & 6: Live countdown expires inline code, mute hides/restores chip, 
 
     // Unmute via storage listener -> chip comes back
     store.mutedOrigins = [];
-    settingsListener({ mutedOrigins: { newValue: [] } }, 'local');
+    store.siteRules = [];
+    settingsListener({ mutedOrigins: { newValue: [] }, siteRules: { newValue: [] } }, 'local');
     assert.ok(inlineChip(dom.window.document));
   } finally {
     dom.window.close();

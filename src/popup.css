@@ -71,6 +71,20 @@ select:focus-visible,button:focus-visible,.switch input:focus-visible+.slider{ou
 .setting-check input{margin:2px 0;accent-color:#566bea;width:16px;height:16px}
 .setting-check strong{display:block;font-size:12px;font-weight:700}
 .setting-check small{display:block;margin-top:4px;color:#738096;font-size:11px;line-height:1.45}
+
+.site-rules{margin-top:14px;padding-top:12px;border-top:1px solid #e5eaf4}
+.site-rules-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.site-rules strong{display:block;font-size:12px;font-weight:700}
+.site-rules small{display:block;margin-top:4px;color:#738096;font-size:11px;line-height:1.45}
+.site-rules select{margin-top:10px}
+.site-rule-form{display:flex;align-items:center;gap:8px;margin-top:10px}
+.site-rule-form input{flex:1;min-width:0;padding:9px 10px;border:1px solid #dce3ef;border-radius:9px;background:#fbfcff;color:#263752;font:12px system-ui}
+.site-rule-form .secondary{margin-top:0;white-space:nowrap}
+.site-rules-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.site-rule-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e5eaf4;border-radius:9px;background:#f8faff}
+.site-rule-host{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#263752;font-size:11px;font-weight:650}
+.site-rule-empty{padding:8px 0;color:#7b889d;font-size:11px}
+
 .mail-form{margin-top:12px;padding-top:10px;border-top:1px solid #e5eaf4}
 .mail-form[hidden],.mail-flow[hidden]{display:none}
 .mail-form label,.microsoft-settings label{display:block;margin:9px 0 4px;color:#586780;font-size:11px}

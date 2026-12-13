@@ -11,12 +11,21 @@ export function evaluateContent(window, source) {
   runtime.sendMessage = async request => {
     if (request.type === 'GET_CONTENT_SETTINGS') return storage.local.get([
       'autoWatch', 'detailedPopup', 'showWithdrawalDetails', 'totpTimeOffsetSeconds', 'totpEnabled',
-      'totpSiteHints', 'mutedOrigins', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
+      'totpSiteHints', 'mutedOrigins', 'siteRulesMode', 'siteRules', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
     ]);
     if (request.type === 'MUTE_CONTENT_ORIGIN') {
-      const { mutedOrigins = [] } = await storage.local.get('mutedOrigins');
-      await storage.local.set({ mutedOrigins: [...new Set([...mutedOrigins, window.location.origin])] });
-      return { status: 'ok' };
+      const { mutedOrigins = [], siteRules = [], siteRulesMode = 'blocklist' } = await storage.local.get(['mutedOrigins', 'siteRules', 'siteRulesMode']);
+      const host = window.location.hostname.toLowerCase();
+      const mode = siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+      let nextMuted = Array.isArray(mutedOrigins) ? mutedOrigins : [];
+      let nextRules = Array.isArray(siteRules) ? siteRules : [];
+      if (mode === 'allowlist') nextRules = nextRules.filter(r => r !== host);
+      else {
+        nextMuted = [...new Set([...nextMuted, window.location.origin])];
+        nextRules = [...new Set([...nextRules, host])];
+      }
+      await storage.local.set({ mutedOrigins: nextMuted, siteRules: nextRules, siteRulesMode: mode });
+      return { status: 'ok', siteRules: nextRules, mode };
     }
     if (request.type === 'SAVE_CONTENT_FIELD') {
       const { customFieldSelectors = {} } = await storage.local.get('customFieldSelectors');

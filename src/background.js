@@ -1,4 +1,4 @@
-import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk } from './core.js';
+import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk, normalizeSiteRule, isOriginBlockedBySiteRules } from './core.js';
 import { findMessages, findHistoryMessages, getGmailHistoryId } from './gmail.js';
 import { SessionStore } from './sessions.js';
 import { getAccessTokens, forgetAdditional } from './auth.js';
@@ -43,7 +43,7 @@ import { getProStatus, activateProLicense, deactivateProLicense, FREE_TOTP_LIMIT
 const protectLocalStorage = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const contentSettingsKeys = [
   'autoWatch', 'detailedPopup', 'showWithdrawalDetails', 'totpTimeOffsetSeconds', 'totpEnabled',
-  'totpSiteHints', 'mutedOrigins', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
+  'totpSiteHints', 'mutedOrigins', 'siteRulesMode', 'siteRules', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
 ];
 
 let hintsRefreshed = false;
@@ -51,6 +51,25 @@ async function ensureTotpHintsFresh() {
   if (hintsRefreshed) return;
   hintsRefreshed = true;
   await refreshTotpSiteHints().catch(() => {});
+}
+
+async function getSiteRuleState(origin) {
+  const { mutedOrigins = [], siteRulesMode = 'blocklist', siteRules = [] } = await chrome.storage.local.get(['mutedOrigins', 'siteRulesMode', 'siteRules']);
+  const muted = Array.isArray(mutedOrigins) && mutedOrigins.includes(origin);
+  const normalizedRules = Array.isArray(siteRules) ? siteRules.map(normalizeSiteRule).filter(Boolean) : [];
+  const mode = siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+  return {
+    muted,
+    mode,
+    rules: normalizedRules,
+    blockedByRules: Boolean(origin) && isOriginBlockedBySiteRules(origin, normalizedRules, mode)
+  };
+}
+
+async function isOriginBlocked(origin) {
+  const state = await getSiteRuleState(origin);
+  if (state.mode === 'allowlist') return state.blockedByRules;
+  return state.muted || state.blockedByRules;
 }
 
 async function getOriginPhishingAlert(origin) {
@@ -137,6 +156,8 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
   if (channel === 'authenticator' || channel === 'sms') return { status: 'not_email', message: channel === 'authenticator' ? 'This field requests an authenticator-app code, not an email code.' : 'This field requests an SMS code, not an email code.' };
   const actualSite = siteForOrigin(origin);
   if (actualSite && siteId !== actualSite) return { status: 'untrusted', message: 'Site identity changed. Search again.' };
+  const ruleState = await getSiteRuleState(origin);
+  if (ruleState.muted || ruleState.blockedByRules) return { status: 'muted', message: 'CodeSnap is disabled on this site by Site Rules.' };
   const trusted = trustedOrigin(origin, siteId);
   if (!trusted && siteId !== 'generic') return { status: 'untrusted', message: 'Untrusted website — insertion disabled.' };
   if (trusted && siteForOrigin(origin) !== siteId) return { status: 'untrusted', message: 'Untrusted website — insertion disabled.' };
@@ -413,7 +434,7 @@ async function handleWebmailPush(request, sender) {
   if (!request.messages?.length && !request.unreadHints?.length) return { status: 'ok' };
   if (!(await isLocalWebmailEnabled())) return { status: 'disabled' };
 
-  const { accountSelections = {}, mutedOrigins = [], learnedAccounts = {} } = await chrome.storage.local.get(['accountSelections', 'mutedOrigins', 'learnedAccounts']);
+  const { accountSelections = {}, mutedOrigins = [], siteRulesMode = 'blocklist', siteRules = [], learnedAccounts = {} } = await chrome.storage.local.get(['accountSelections', 'mutedOrigins', 'siteRulesMode', 'siteRules', 'learnedAccounts']);
   let pushedCount = 0;
 
   for (const [key, session] of sessions.entries()) {
@@ -422,7 +443,9 @@ async function handleWebmailPush(request, sender) {
     const targetTabId = Number(tabStr);
     const targetFrameId = Number(frameStr || 0);
     if (!Number.isInteger(targetTabId) || targetTabId === sender.tab.id) continue;
-    if (Array.isArray(mutedOrigins) && mutedOrigins.includes(session.origin)) continue;
+    const normalizedRules = Array.isArray(siteRules) ? siteRules.map(normalizeSiteRule).filter(Boolean) : [];
+    const blockedByRules = isOriginBlockedBySiteRules(session.origin, normalizedRules, siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist');
+    if ((Array.isArray(mutedOrigins) && mutedOrigins.includes(session.origin)) || blockedByRules) continue;
     if (session.status === 'found' && !session.used && candidateIsFresh(session)) continue;
     if (Date.now() - session.created > SEARCH_WINDOW_SECONDS * 1000) continue;
 
@@ -503,7 +526,11 @@ async function triggerQuickFill(tab, info = null) {
   const frameId = info?.frameId ?? 0;
   const status = await chrome.tabs.sendMessage(tabId, { type: 'FIELD_STATUS' }, { frameId }).catch(() => null);
   const origin = status?.origin || originOf(info?.frameUrl || tab?.url || '');
-  if (!origin?.startsWith('https://')) return { status: 'unsupported', message: 'Open an HTTPS website first.' };
+  if (!origin?.startsWith('https://')) return { status: 'unsupported', message: 'Open an HTTPS website first.' }
+  if (await isOriginBlocked(origin)) {
+    await notifyInlineToast(tabId, frameId, 'CodeSnap отключён для этого сайта (Site Rules).');
+    return { status: 'muted', message: 'Site is blocked by CodeSnap site rules.' };
+  };
 
   const siteId = siteForOrigin(origin) ?? 'generic';
   const phishingAlert = await getOriginPhishingAlert(origin);
@@ -654,9 +681,33 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
         return chrome.storage.local.get(contentSettingsKeys);
       }
       if (request.type === 'MUTE_CONTENT_ORIGIN') {
-        const { mutedOrigins = [] } = await chrome.storage.local.get('mutedOrigins');
-        await chrome.storage.local.set({ mutedOrigins: [...new Set([...mutedOrigins, pageOrigin])] });
-        return { status: 'ok' };
+        const state = await getSiteRuleState(pageOrigin);
+        const host = normalizeSiteRule(new URL(pageOrigin).hostname);
+        let { mutedOrigins = [], siteRulesMode = 'blocklist', siteRules = [] } = await chrome.storage.local.get(['mutedOrigins', 'siteRulesMode', 'siteRules']);
+        siteRules = Array.isArray(siteRules) ? siteRules.map(normalizeSiteRule).filter(Boolean) : [];
+        const mode = siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+        if (mode === 'allowlist') {
+          siteRules = siteRules.filter(rule => rule !== host);
+        } else {
+          if (host && !siteRules.includes(host)) siteRules.push(host);
+          mutedOrigins = [...new Set([...(Array.isArray(mutedOrigins) ? mutedOrigins : []), pageOrigin])];
+        }
+        await chrome.storage.local.set({ mutedOrigins, siteRulesMode: mode, siteRules });
+        return { status: 'ok', mode, siteRules, muted: true };
+      }
+      if (request.type === 'UNMUTE_CONTENT_ORIGIN') {
+        const host = normalizeSiteRule(new URL(pageOrigin).hostname);
+        let { mutedOrigins = [], siteRulesMode = 'blocklist', siteRules = [] } = await chrome.storage.local.get(['mutedOrigins', 'siteRulesMode', 'siteRules']);
+        siteRules = Array.isArray(siteRules) ? siteRules.map(normalizeSiteRule).filter(Boolean) : [];
+        const mode = siteRulesMode === 'allowlist' ? 'allowlist' : 'blocklist';
+        if (mode === 'allowlist') {
+          if (host && !siteRules.includes(host)) siteRules.push(host);
+        } else {
+          siteRules = siteRules.filter(rule => rule !== host);
+          mutedOrigins = (Array.isArray(mutedOrigins) ? mutedOrigins : []).filter(x => x !== pageOrigin);
+        }
+        await chrome.storage.local.set({ mutedOrigins, siteRulesMode: mode, siteRules });
+        return { status: 'ok', mode, siteRules, muted: false };
       }
       if (request.type === 'SAVE_CONTENT_FIELD') {
         const { descriptor } = request;
