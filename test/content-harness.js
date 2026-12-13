@@ -18,6 +18,13 @@ export function evaluateContent(window, source) {
       await storage.local.set({ mutedOrigins: [...new Set([...mutedOrigins, window.location.origin])] });
       return { status: 'ok' };
     }
+    if (request.type === 'POLL_SIGNAL') {
+      // Smart Polling signals are background bookkeeping, not mail
+      // searches: record them for tests that assert on them, but do not
+      // forward them to search-counting mocks.
+      (window.__testPollSignals ??= []).push(request);
+      return { status: 'ok' };
+    }
     if (request.type === 'SAVE_CONTENT_FIELD') {
       const { customFieldSelectors = {} } = await storage.local.get('customFieldSelectors');
       await storage.local.set({ customFieldSelectors: {

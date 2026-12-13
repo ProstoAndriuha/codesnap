@@ -759,6 +759,14 @@ async function init() {
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try { origin = new URL(tab.url).origin; } catch { show('Open an HTTPS website to search for a code.'); $('search').disabled = true; return; }
   if (!origin.startsWith('https://')) { show('Open an HTTPS website to search for a code.'); $('search').disabled = true; return; }
+  // Smart Polling wake-up: opening the popup is manual intent. The
+  // background records a 2-minute fast boost and re-checks any waiting
+  // session for this tab; send it fire-and-forget so the delay-0 search
+  // below is never blocked on it.
+  try {
+    const sent = chrome.runtime.sendMessage({ type: 'POLL_SIGNAL', kind: 'popup_opened', tabId: tab.id, url: tab.url, origin });
+    sent?.catch?.(() => {});
+  } catch { /* Older background without Smart Polling: search still runs. */ }
   isSiteMuted = Array.isArray(mutedOrigins) && mutedOrigins.includes(origin);
   renderMuteControl();
   siteId = siteForOrigin(origin) ?? 'generic';
@@ -771,6 +779,13 @@ async function init() {
   startLiveTicker();
   void searchLatest(false);
 }
+
+globalThis.addEventListener?.('pagehide', () => {
+  try {
+    const sent = chrome.runtime.sendMessage({ type: 'POLL_SIGNAL', kind: 'popup_closed' });
+    sent?.catch?.(() => {});
+  } catch { /* Ignore: the manual boost expires on its own. */ }
+});
 
 $('modeMailBtn')?.addEventListener('click', () => { void switchMode('mail'); });
 $('modeAuthBtn')?.addEventListener('click', () => { void switchMode('auth'); });
@@ -1195,13 +1210,19 @@ async function searchLatest(refreshField = true) {
   polling = true; $('search').disabled = true;
   const delays = [0, 2500, 5000, 9000];
   const selectedAccount = $('account').value;
+  let nextDelayMs = null;
   try {
-    for (const delay of delays) {
+    for (let attempt = 0; attempt < delays.length; attempt++) {
+      // First check is immediate (popup wake-up); retries follow the
+      // background Smart Polling tier when it answered.
+      const delay = attempt === 0 ? 0 : (nextDelayMs ?? delays[attempt]);
       if (delay) await sleep(delay);
       if (generation !== searchGeneration) return;
       $('result').textContent = 'Checking mail…';
       const result = await chrome.runtime.sendMessage({ type: 'SEARCH_POPUP', tabId: tab.id, origin, siteId, fieldId: fieldStatus?.fieldId, detectedAt: fieldStatus?.detectedAt, siteContext: fieldStatus?.siteContext, channel: fieldStatus?.channel, accountSelection: selectedAccount });
       if (generation !== searchGeneration) return;
+      const hintedDelay = Number(result?.polling?.nextDelayMs);
+      if (Number.isFinite(hintedDelay) && hintedDelay > 0) nextDelayMs = Math.min(hintedDelay, 60_000);
       if (result.status === 'found') {
         showResult(result);
         chrome.tabs.sendMessage(tab.id, { ...result, type: 'CODE_FOUND', fieldId: fieldStatus?.fieldId }).catch(() => {});
@@ -1240,7 +1261,7 @@ async function searchLatest(refreshField = true) {
         break;
       }
       if (result.status !== 'none') { show(result.message ?? 'No code or link found.', true); break; }
-      if (delay === delays.at(-1)) show(result.message ?? 'No recent verification email found.', true);
+      if (attempt === delays.length - 1) show(result.message ?? 'No recent verification email found.', true);
     }
   } catch { if (generation === searchGeneration) show('Search failed. Check again.', true); }
   finally { if (generation === searchGeneration) { polling = false; $('search').disabled = false; } }
