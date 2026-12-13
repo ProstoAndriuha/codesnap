@@ -1,5 +1,5 @@
 import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk } from './core.js';
-import { syncGmailMessages } from './gmail.js';
+import { syncGmailMessages, getGmailCooldown, describeGmailCooldown } from './gmail.js';
 import { SessionStore } from './sessions.js';
 import { getAccessTokens, forgetAdditional } from './auth.js';
 import {
@@ -301,6 +301,10 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
     return { status: ranked.status, message: ranked.status === 'old' ? 'Old code.' : `No recent ${siteId === 'generic' ? '' : siteId + ' '}verification email.` };
   } catch (error) {
     if (sessions.get(key)?.sessionId === sessionId && session.searchSeq === searchSeq) sessions.delete(key);
+    if (error.message === 'RATE_LIMIT') {
+      const retryAfterMs = Number.isFinite(error.retryAfterMs) ? error.retryAfterMs : getGmailCooldown().remainingMs;
+      return { status: 'rate_limited', retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)), message: describeGmailCooldown(retryAfterMs) };
+    }
     return { status: 'error', message: errors[error.message] ?? (error.message.startsWith('LOCAL_') ? describeLocalMailError(error) : 'Connect a mail account in CodeSnap.') };
   }
 }
