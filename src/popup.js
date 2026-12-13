@@ -690,7 +690,7 @@ async function init() {
   applyI18n();
   const manifest = chrome.runtime.getManifest?.();
   if (manifest?.version && $('appVersion')) $('appVersion').textContent = manifest.version;
-  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey']);
+  const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey', 'showCodeInToolbarBadge']);
   const { autoWatch, detailedPopup, localWebmailEnabled, autoClearClipboard, mutedOrigins } = settings ?? {};
   if (settings?.proLicenseKey) {
     await refreshProStatus();
@@ -703,6 +703,7 @@ async function init() {
   $('detailedPopup').checked = detailedPopup === true;
   if ($('autoClearClipboard')) $('autoClearClipboard').checked = autoClearClipboard !== false;
   if ($('showWithdrawalDetails')) $('showWithdrawalDetails').checked = showWithdrawalDetails;
+  if ($('showCodeInToolbarBadge')) $('showCodeInToolbarBadge').checked = settings?.showCodeInToolbarBadge === true;
   $('autoWatch').checked = autoWatch !== false;
   $('autoState').textContent = autoWatch === false ? 'Paused' : 'On by default';
   configureProvider();
@@ -991,6 +992,10 @@ $('detailedPopup').addEventListener('change', async () => {
 
 $('autoClearClipboard')?.addEventListener('change', async () => {
   await chrome.storage.local.set({ autoClearClipboard: $('autoClearClipboard').checked });
+});
+
+$('showCodeInToolbarBadge')?.addEventListener('change', async () => {
+  await chrome.storage.local.set({ showCodeInToolbarBadge: $('showCodeInToolbarBadge').checked === true });
 });
 
 $('showWithdrawalDetails')?.addEventListener('change', async () => {

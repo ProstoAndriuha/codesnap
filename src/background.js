@@ -1,4 +1,4 @@
-import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk } from './core.js';
+import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk, CODE_MAX_AGE_SECONDS, toolbarBadgeText, toolbarBadgeGate } from './core.js';
 import { findMessages, findHistoryMessages, getGmailHistoryId } from './gmail.js';
 import { SessionStore } from './sessions.js';
 import { getAccessTokens, forgetAdditional } from './auth.js';
@@ -84,6 +84,70 @@ async function candidateEnabled(item) {
   return !isWebmailCandidate(item) || await isLocalWebmailEnabled();
 }
 
+const TOOLBAR_BADGE_ALARM = 'codesnap-clear-toolbar-badge';
+let toolbarBadgeState = null;
+
+function toolbarBadgeExpiresAt(candidate) {
+  const timestamp = Number(candidate?.timestamp);
+  if (!Number.isFinite(timestamp)) return 0;
+  const lifetimeSeconds = Number(candidate?.lifetimeSeconds) || CODE_MAX_AGE_SECONDS;
+  return timestamp + lifetimeSeconds * 1000;
+}
+
+async function clearToolbarBadge() {
+  toolbarBadgeState = null;
+  try { await chrome.alarms?.clear?.(TOOLBAR_BADGE_ALARM); } catch { /* Badge API may be unavailable. */ }
+  try { await chrome.action?.setBadgeText?.({ text: '' }); } catch { /* Badge API may be unavailable. */ }
+}
+
+async function clearToolbarBadgeIfMatches(code, origin) {
+  if (!code || !toolbarBadgeState) return;
+  if (toolbarBadgeState.code !== String(code)) return;
+  if (origin && toolbarBadgeState.origin && toolbarBadgeState.origin !== origin) return;
+  await clearToolbarBadge();
+}
+
+async function updateToolbarBadge(candidate) {
+  if (!candidate?.code || !candidateIsFresh(candidate)) return false;
+  if (!chrome.action?.setBadgeText) return false;
+  const { showCodeInToolbarBadge, autoWatch, mutedOrigins } = await chrome.storage.local.get(['showCodeInToolbarBadge', 'autoWatch', 'mutedOrigins']);
+  if (!toolbarBadgeGate({ enabled: showCodeInToolbarBadge, autoWatch, mutedOrigins, origin: candidate.origin })) return false;
+  if (!await candidateEnabled(candidate)) return false;
+  const expiresAt = toolbarBadgeExpiresAt(candidate);
+  if (!expiresAt || expiresAt <= Date.now()) return false;
+  const text = toolbarBadgeText(candidate.code);
+  if (!text) return false;
+  try { await chrome.action.setBadgeBackgroundColor?.({ color: '#5369e8' }); } catch { /* Non-essential decoration. */ }
+  try { await chrome.action.setBadgeText({ text }); } catch { return false; }
+  toolbarBadgeState = { code: String(candidate.code), origin: candidate.origin ?? null, expiresAt };
+  try { chrome.alarms?.create?.(TOOLBAR_BADGE_ALARM, { when: expiresAt }); } catch { /* Alarm scheduling is best effort. */ }
+  return true;
+}
+
+async function refreshToolbarBadgeFromSessions() {
+  const candidates = sessions.entries()
+    .map(([, item]) => item)
+    .filter(item => item?.status === 'found' && item?.code && candidateIsFresh(item))
+    .sort((a, b) => Number(b.timestamp ?? 0) - Number(a.timestamp ?? 0));
+  for (const candidate of candidates) {
+    if (await updateToolbarBadge(candidate)) return true;
+  }
+  await clearToolbarBadge();
+  return false;
+}
+
+async function handleToolbarBadgeSettingChange(changes) {
+  if (changes.showCodeInToolbarBadge && changes.showCodeInToolbarBadge.newValue !== true) {
+    await clearToolbarBadge();
+    return;
+  }
+  if (changes.autoWatch?.newValue === false) {
+    await clearToolbarBadge();
+    return;
+  }
+  await refreshToolbarBadgeFromSessions();
+}
+
 function candidatePayload(candidate, sessionId, inline = false) {
   return {
     status: inline && candidate.requiresReview ? 'review' : 'found',
@@ -161,6 +225,7 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
   const codeNotReplaced = !previous?.used && (!detectedAt || !previous?.timestamp || previous.timestamp >= detectedAt - 5000);
   const sameContext = previous?.origin === origin && (previous.fieldId === fieldId || !fieldId || !previous.fieldId) && previous.searchKeyBase === searchKeyBase && Date.now() - previous.created < SEARCH_WINDOW_SECONDS * 1000;
   if (sameContext && previous.status === 'found' && codeNotReplaced && candidateIsFresh(previous)) {
+    await updateToolbarBadge(previous);
     return candidatePayload(previous, previous.sessionId, inline);
   }
   const reusable = sameContext && previous.searchKey === searchKey;
@@ -266,6 +331,7 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
     }
     if (ranked.status === 'found') {
       sessions.set(key, { ...session, status: 'found', ...ranked.candidate });
+      await updateToolbarBadge({ ...ranked.candidate, origin });
       return candidatePayload(ranked.candidate, sessionId, inline);
     }
     if (ranked.status === 'ambiguous') {
@@ -324,6 +390,7 @@ async function insert({ tabId, frameId = 0, origin, sessionId }) {
     if (result?.status === 'inserted') {
       try { await rememberSender(item); } catch { /* Insertion has already succeeded. */ }
       sessions.delete(key);
+      await clearToolbarBadgeIfMatches(item.code, item.origin);
     }
     return result ?? { status: 'error', message: 'Verification field not found.' };
   } catch { return { status: 'error', message: 'Open the website and try again.' }; }
@@ -343,6 +410,7 @@ async function openLink({ tabId, frameId = 0, origin, sessionId }) {
   if (parsed.protocol !== 'https:') return { status: 'error', message: 'Only HTTPS links are supported.' };
   try { await rememberSender(item); } catch { /* Best effort. */ }
   sessions.delete(key);
+  await clearToolbarBadgeIfMatches(item.code, item.origin);
   await chrome.tabs.create({ url: parsed.href, active: true });
   return { status: 'opened', url: parsed.href };
 }
@@ -398,6 +466,7 @@ async function insertDual({ tabId, frameId = 0, origin, sessionId, siteContext =
     if (result?.status === 'inserted_dual' || result?.status === 'inserted_email_only') {
       try { await rememberSender(item); } catch { /* Best effort. */ }
       sessions.delete(key);
+      await clearToolbarBadgeIfMatches(item.code, item.origin);
     }
     return result ?? { status: 'error', message: 'Verification fields not found.' };
   } catch {
@@ -454,6 +523,7 @@ async function handleWebmailPush(request, sender) {
       const latest = sessions.get(key);
       if (!latest || latest.sessionId !== session.sessionId) continue;
       sessions.set(key, { ...latest, status: 'found', ...ranked.candidate });
+      await updateToolbarBadge({ ...ranked.candidate, origin: session.origin });
       chrome.tabs.sendMessage(
         targetTabId,
         { ...candidatePayload(ranked.candidate, latest.sessionId, true), type: 'CODE_FOUND', fieldId: latest.fieldId },
@@ -584,6 +654,7 @@ async function triggerQuickFill(tab, info = null) {
         try { await rememberSender(sessionItem); } catch { /* Best effort. */ }
         sessions.delete(sessionKey(tabId, frameId));
       }
+      await clearToolbarBadgeIfMatches(emailRes.code, origin);
       await notifyInlineToast(tabId, frameId, '✓ Код вставлен в активное поле');
       return { status: 'inserted', code: emailRes.code };
     }
@@ -639,6 +710,7 @@ async function selectCandidate({ tabId, frameId = 0, origin, sessionId, index })
   if (!Number.isInteger(index) || index < 0 || !candidate || !candidateIsFresh(candidate)) return { status: 'old', message: 'Old code.' };
   if (!await candidateEnabled(candidate)) return { status: 'expired', message: 'Local webmail is disabled.' };
   sessions.set(key, { ...item, status: 'found', candidates: undefined, ...candidate });
+  await updateToolbarBadge({ ...candidate, origin: item.origin ?? origin });
   return candidatePayload(candidate, sessionId, false);
 }
 
@@ -994,6 +1066,9 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && (changes.showCodeInToolbarBadge || changes.autoWatch || changes.mutedOrigins)) {
+    void handleToolbarBadgeSettingChange(changes);
+  }
   const publicChanges = {};
   if (area === 'local') {
     for (const key of contentSettingsKeys) {
@@ -1053,6 +1128,7 @@ function setupContextMenus() {
 
 chrome.runtime?.onInstalled?.addListener?.(() => {
   setupContextMenus();
+  void clearToolbarBadge();
   void refreshTotpSiteHints().catch(() => {});
 });
 chrome.runtime?.onStartup?.addListener?.(() => {
@@ -1071,6 +1147,10 @@ chrome.commands?.onCommand?.addListener?.(async command => {
   if (tab) await triggerQuickFill(tab);
 });
 chrome.alarms?.onAlarm?.addListener?.(async alarm => {
+  if (alarm?.name === TOOLBAR_BADGE_ALARM) {
+    await clearToolbarBadge();
+    return;
+  }
   if (alarm?.name !== 'codesnap-clear-clipboard') return;
   const { autoClearClipboard } = await chrome.storage.local.get('autoClearClipboard');
   if (autoClearClipboard === false) return;
@@ -1085,4 +1165,7 @@ chrome.tabs.onRemoved.addListener(tabId => {
 chrome.tabs.onUpdated.addListener((tabId, changes) => {
   if (changes.url) sessions.deleteTab(tabId);
 });
-setInterval(() => sessions.expire(), 60_000);
+setInterval(() => {
+  sessions.expire();
+  if (toolbarBadgeState && toolbarBadgeState.expiresAt <= Date.now()) void clearToolbarBadge();
+}, 60_000);

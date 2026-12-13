@@ -169,6 +169,22 @@ export function candidateIsFresh(candidate, now = Date.now()) {
   return isFresh(candidate?.timestamp, now, candidate?.lifetimeSeconds ?? CODE_MAX_AGE_SECONDS);
 }
 
+export const TOOLBAR_BADGE_MAX_CHARS = 4;
+
+export function toolbarBadgeText(code) {
+  const value = String(code ?? '').trim();
+  if (!value) return '';
+  if (value.length <= TOOLBAR_BADGE_MAX_CHARS) return value;
+  return `${value.slice(0, TOOLBAR_BADGE_MAX_CHARS - 1)}…`;
+}
+
+export function toolbarBadgeGate({ enabled, autoWatch, mutedOrigins, origin } = {}) {
+  if (enabled !== true) return false;
+  if (autoWatch === false) return false;
+  if (origin && Array.isArray(mutedOrigins) && mutedOrigins.includes(origin)) return false;
+  return true;
+}
+
 export function isFresh(timestamp, now = Date.now(), maxAgeSeconds = CODE_MAX_AGE_SECONDS) {
   const age = now - Number(timestamp);
   return Number.isFinite(age) && age >= -30_000 && age <= maxAgeSeconds * 1000;

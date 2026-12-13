@@ -259,5 +259,11 @@
   },
   "withdrawCheckDescription": {
     "message": "Show amount and wallet address from withdrawal emails beside the code to protect against address tampering."
+  },
+  "toolbarBadgeTitle": {
+    "message": "Show latest code on toolbar badge"
+  },
+  "toolbarBadgeDescription": {
+    "message": "Display the latest fresh verification code on the CodeSnap toolbar icon. Off by default; it clears on expiry and never shows while paused or muted on a site."
   }
 }

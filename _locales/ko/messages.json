@@ -259,5 +259,11 @@
   },
   "withdrawCheckDescription": {
     "message": "출금 이메일의 금액과 지갑 주소를 코드 옆에 표시해 주소 변조를 막습니다."
+  },
+  "toolbarBadgeTitle": {
+    "message": "툴바 배지에 최신 코드 표시"
+  },
+  "toolbarBadgeDescription": {
+    "message": "최신 인증 코드를 CodeSnap 툴바 아이콘에 표시합니다. 기본값은 꺼짐이며 만료 시 지워지고 일시 정지 중이나 음소거한 사이트에서는 표시되지 않습니다."
   }
 }

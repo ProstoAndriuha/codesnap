@@ -259,5 +259,11 @@
   },
   "withdrawCheckDescription": {
     "message": "出金メールに記載された金額とウォレットアドレスを認証コードの横に表示し、アドレスの改ざんを見分けやすくします。"
+  },
+  "toolbarBadgeTitle": {
+    "message": "ツールバーのバッジに最新コードを表示"
+  },
+  "toolbarBadgeDescription": {
+    "message": "最新の確認コードを CodeSnap のツールバーアイコンに表示します。デフォルトではオフで、期限切れ時に消去され、一時停止中やミュートしたサイトでは表示されません。"
   }
 }

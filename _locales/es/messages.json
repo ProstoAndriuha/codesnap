@@ -259,5 +259,11 @@
   },
   "withdrawCheckDescription": {
     "message": "Mostrar monto y dirección de billetera de correos de retiro junto al código para proteger contra manipulación de direcciones."
+  },
+  "toolbarBadgeTitle": {
+    "message": "Mostrar el código más reciente en el distintivo de la barra"
+  },
+  "toolbarBadgeDescription": {
+    "message": "Mostrar el código de verificación reciente en el icono de CodeSnap de la barra de herramientas. Desactivado por defecto; se borra al caducar y nunca se muestra en pausa ni en sitios silenciados."
   }
 }
