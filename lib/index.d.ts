@@ -287,3 +287,49 @@ export interface ImapVerificationResult extends VerificationResult {
 }
 
 export declare function fetchImapVerification(options: FetchImapVerificationOptions): Promise<ImapVerificationResult>;
+
+export interface FetchMessagesContext {
+  /** Aborted when the wait times out or the caller's `signal` aborts; forward it to `fetch()`. */
+  signal: AbortSignal;
+  /** Messages with a `timestamp` (ms) older than this are ignored. */
+  startedAt: number;
+}
+
+export interface WaitForVerificationOptions<TMessage extends EmailMessage = EmailMessage> {
+  fetchMessages: (context: FetchMessagesContext) => Iterable<TMessage> | null | undefined | Promise<Iterable<TMessage> | null | undefined>;
+  origin?: string;
+  siteId?: string;
+  signal?: AbortSignal;
+  /** Total time to wait, counted from when polling starts. Default 30000. */
+  timeoutMs?: number;
+  /** Delay between `fetchMessages()` calls. Default 500. */
+  pollIntervalMs?: number;
+  /** Defaults to `Date.now()` when `waitForVerification()` is called. */
+  startedAt?: number;
+  /** Clock-skew allowance for messages dated just before `startedAt`. Default 1000. */
+  startToleranceMs?: number;
+}
+
+export type OtpAfterOptions<TMessage extends EmailMessage = EmailMessage> = Omit<WaitForVerificationOptions<TMessage>, 'startedAt'>;
+
+export interface WaitForVerificationResult<TMessage extends EmailMessage = EmailMessage> extends VerificationResult {
+  message: TMessage;
+  startedAt: number;
+  elapsedMs: number;
+}
+
+export declare class VerificationTimeoutError extends Error {
+  constructor(message: string, details?: { timeoutMs?: number; elapsedMs?: number; attempts?: number });
+  timeoutMs: number;
+  elapsedMs: number;
+  attempts: number;
+}
+
+export declare function waitForVerification<TMessage extends EmailMessage = EmailMessage>(
+  options: WaitForVerificationOptions<TMessage>
+): Promise<WaitForVerificationResult<TMessage>>;
+
+export declare function otpAfter<TMessage extends EmailMessage = EmailMessage>(
+  action: () => unknown,
+  options: OtpAfterOptions<TMessage>
+): Promise<WaitForVerificationResult<TMessage>>;

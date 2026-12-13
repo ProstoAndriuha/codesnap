@@ -12,6 +12,9 @@ import {
   parseRfc822Message,
   readImapMailbox,
   fetchImapVerification,
+  otpAfter,
+  waitForVerification,
+  VerificationTimeoutError,
 } from '../lib/index.js';
 import type {
   EmailMessage,
@@ -26,6 +29,7 @@ import type {
   ImapVerificationResult,
   MailboxMessage,
   ParsedMimeMessage,
+  WaitForVerificationResult,
 } from '../lib/index.js';
 
 // Consumer-style smoke usage of the public TypeScript surface. This file is
@@ -93,3 +97,35 @@ async function readImapCode(): Promise<ImapVerificationResult> {
 }
 
 export { imapServer, gmailHost, imapClient, parsedMime, readMailbox, readImapCode };
+
+async function clickAndWaitForCode(): Promise<string | null> {
+  const result: WaitForVerificationResult = await otpAfter(async () => {}, {
+    fetchMessages: async ({ signal, startedAt }) => {
+      const aborted: boolean = signal.aborted;
+      return aborted ? [] : [{ ...message, timestamp: startedAt + 1 }];
+    },
+    origin: 'https://github.com',
+    signal: new AbortController().signal,
+    timeoutMs: 30_000,
+    pollIntervalMs: 500,
+  });
+  const elapsedMs: number = result.elapsedMs;
+  const sender: string | undefined = result.message.from;
+  return elapsedMs >= 0 && sender ? result.code : result.link?.url ?? null;
+}
+
+async function waitForMailboxLink(): Promise<string | undefined> {
+  try {
+    const result = await waitForVerification<EmailMessage & { mailpitId: string }>({
+      fetchMessages: () => null,
+      startedAt: Date.now(),
+      startToleranceMs: 0,
+    });
+    return result.message.mailpitId;
+  } catch (error) {
+    if (error instanceof VerificationTimeoutError) return `${error.attempts} polls in ${error.elapsedMs} ms`;
+    throw error;
+  }
+}
+
+export { clickAndWaitForCode, waitForMailboxLink };
