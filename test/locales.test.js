@@ -25,6 +25,9 @@ test('all _locales/*/messages.json files match _locales/en/messages.json keys an
     const data = JSON.parse(readFileSync(fileUrl, 'utf8'));
     assert.equal(typeof data, 'object', `${dir.name}/messages.json must be a JSON object`);
 
+    const extraKeys = Object.keys(data).filter(key => !Object.hasOwn(en, key));
+    assert.equal(extraKeys.length, 0, `${dir.name}/messages.json has unexpected keys: ${extraKeys.join(', ')}`);
+
     for (const key of enKeys) {
       assert.ok(Object.hasOwn(data, key), `${dir.name}/messages.json is missing key "${key}"`);
       assert.equal(typeof data[key]?.message, 'string', `${dir.name}/${key}.message must be a string`);
