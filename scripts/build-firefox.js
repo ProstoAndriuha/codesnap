@@ -13,6 +13,10 @@ manifest.browser_specific_settings = {
   gecko: {
     id: "codesnap-otp@fundingbotsecret.pp.ua",
     strict_min_version: "109.0"
+  },
+  // Firefox for Android (gecko_android) shares the same MV3 build.
+  gecko_android: {
+    strict_min_version: "142.0"
   }
 };
 
@@ -26,4 +30,4 @@ manifest.background = {
 manifest.permissions = manifest.permissions.filter(p => p !== 'offscreen');
 
 writeFileSync('dist-firefox/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
-console.log('Built dist-firefox/. Manifest adapted with Gecko ID and background scripts.');
+console.log('Built dist-firefox/. Manifest adapted with Gecko ID, gecko_android (Firefox for Android 142+) and background scripts.');

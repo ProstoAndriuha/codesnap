@@ -690,6 +690,10 @@ async function init() {
   applyI18n();
   const manifest = chrome.runtime.getManifest?.();
   if (manifest?.version && $('appVersion')) $('appVersion').textContent = manifest.version;
+  // Alt+Shift+V is a desktop keyboard shortcut; hide the hint on touch-only / mobile Firefox.
+  const hasKeyboard = globalThis.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches !== false &&
+    !globalThis.navigator?.userAgent?.includes('Android');
+  if (!hasKeyboard && $('hotkeyHint')) $('hotkeyHint').hidden = true;
   const settings = await chrome.storage.local.get(['autoWatch', 'detailedPopup', 'localWebmailEnabled', 'autoClearClipboard', 'showWithdrawalDetails', 'mutedOrigins', 'proLicenseKey']);
   const { autoWatch, detailedPopup, localWebmailEnabled, autoClearClipboard, mutedOrigins } = settings ?? {};
   if (settings?.proLicenseKey) {

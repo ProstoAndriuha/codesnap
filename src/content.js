@@ -210,6 +210,7 @@
     box.style.cssText = dark
       ? 'padding:13px;border:1px solid #334066;border-radius:13px;background:#151c30;box-shadow:0 12px 32px rgba(0,0,0,.6);color:#e8ebff'
       : 'padding:13px;border:1px solid #ced6ef;border-radius:13px;background:#fff;box-shadow:0 12px 32px #0d153a40;color:#1d2942';
+    if (innerWidth <= 480) box.style.padding = '11px';
     const heading = document.createElement('div');
     heading.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:750';
     const label = document.createElement('span'); label.textContent = title;
@@ -608,6 +609,7 @@
     showPanel('CodeSnap', headerNote);
     panel.dataset.kind = 'codes';
     panel.style.width = '328px';
+    panel.style.maxWidth = `${Math.max(120, innerWidth - 16)}px`;
     const root = panelRoot;
     const box = root.firstElementChild;
     const muteFooter = box.querySelector(':scope > div:last-child');
@@ -796,8 +798,10 @@
   function positionPanel() {
     if (!panel || !field?.anchor?.isConnected) return;
     const rect = resolveVisibleAnchorRect(field.anchor);
-    const width = panel.offsetWidth || (panel.dataset.kind === 'codes' ? 320 : 256);
+    const maxWidth = Math.max(120, innerWidth - 16);
+    const width = Math.min(panel.offsetWidth || (panel.dataset.kind === 'codes' ? 320 : 256), maxWidth);
     const height = panel.offsetHeight || 160;
+    panel.style.maxWidth = `${maxWidth}px`;
     panel.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, rect.right - width))}px`;
     panel.style.top = `${rect.bottom + height + 8 < innerHeight ? rect.bottom + 7 : Math.max(8, rect.top - height - 7)}px`;
     panel.style.maxHeight = 'calc(100vh - 16px)'; panel.style.overflowY = 'auto';
@@ -1025,7 +1029,7 @@
       chip = document.createElement('button');
       chip.type = 'button';
       chip.setAttribute('aria-label', 'Find verification code');
-      chip.style.cssText = 'position:fixed;z-index:2147483646;min-width:28px;min-height:27px;padding:4px 8px;border:1px solid rgba(113,130,181,.35);border-radius:999px;backdrop-filter:blur(12px);background:rgba(255,255,255,.88);color:#3449be;font:750 12px system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.8px;cursor:pointer;box-shadow:0 4px 18px #14245536;transition:opacity .18s,transform .18s,background .18s';
+      chip.style.cssText = `position:fixed;z-index:2147483646;min-width:${innerWidth <= 480 ? 36 : 28}px;min-height:${innerWidth <= 480 ? 34 : 27}px;padding:4px 8px;border:1px solid rgba(113,130,181,.35);border-radius:999px;backdrop-filter:blur(12px);background:rgba(255,255,255,.88);color:#3449be;font:750 12px system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.8px;cursor:pointer;box-shadow:0 4px 18px #14245536;transition:opacity .18s,transform .18s,background .18s`;
       chip.textContent = '⚡';
       chip.title = 'Click to find code';
       chip.addEventListener('click', async event => {

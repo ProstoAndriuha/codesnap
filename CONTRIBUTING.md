@@ -103,6 +103,17 @@ npm run lint && npm test && npm run build
 
 Manual check: `npm run build`, then `chrome://extensions` → **Developer mode** → **Load unpacked** → the `dist/` folder (the repo root works too and keeps the same extension ID). Open your webmail tab and press **`Alt+Shift+V`** (or right-click → CodeSnap) to fill the latest code found in the open tab.
 
+### Testing Firefox for Android
+
+The Firefox build targets desktop Firefox (`gecko.strict_min_version`) and Firefox for Android 142+ (`gecko_android.strict_min_version`). On mobile there is no `Alt+Shift+V` shortcut, no right-click context menu, and no popup window API, so CodeSnap hides the hotkey hint and falls back to opening the Authenticator in a tab.
+
+1. Build the Firefox package: `npm run build:firefox` (writes `dist-firefox/manifest.json`).
+2. Enable developer mode on the phone: **Firefox for Android → Settings → About Firefox**, tap the logo 5 times.
+3. Serve the build over HTTPS or copy it to the device, then open **about:debugging → This Firefox → Load Temporary Add-on** and pick `dist-firefox/manifest.json` (Firefox Nightly/Beta 142+).
+4. Open a login page with a code field and check that the inline chip and panel fit a narrow portrait screen without horizontal scrolling, and that tapping the chip opens a readable panel.
+5. Open the popup and the Authenticator view; confirm buttons are comfortably tappable and the "Alt+Shift+V" hint is hidden.
+6. If `contextMenus` or `commands` is unavailable, nothing should throw: the extension still fills codes from the popup and the inline chip.
+
 ---
 
 ## Security & Architecture Rules

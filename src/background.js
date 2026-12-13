@@ -40,7 +40,10 @@ import {
 import { decodeCroppedQrDataUrl, classifyQrStringsForTotp } from './qr-scanner.js';
 import { getProStatus, activateProLicense, deactivateProLicense, FREE_TOTP_LIMIT } from './license.js';
 
-const protectLocalStorage = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+// setAccessLevel is Chromium-only; on Firefox (including Firefox for Android) it is absent.
+const protectLocalStorage = typeof chrome.storage.local.setAccessLevel === 'function'
+  ? chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
+  : Promise.resolve();
 const contentSettingsKeys = [
   'autoWatch', 'detailedPopup', 'showWithdrawalDetails', 'totpTimeOffsetSeconds', 'totpEnabled',
   'totpSiteHints', 'mutedOrigins', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
@@ -1064,6 +1067,7 @@ chrome.contextMenus?.onClicked?.addListener?.((info, tab) => {
     void triggerQuickFill(tab, info);
   }
 });
+// Shortcuts are desktop-only; on Firefox for Android commands is missing or empty.
 chrome.commands?.onCommand?.addListener?.(async command => {
   if (command !== 'fill-verification-code') return;
   const tabs = await chrome.tabs?.query?.({ active: true, lastFocusedWindow: true }).catch(() => []);

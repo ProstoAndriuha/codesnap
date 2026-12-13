@@ -197,3 +197,22 @@ select:focus-visible,button:focus-visible,.switch input:focus-visible+.slider{ou
 .pro-status-msg{margin:7px 0 0;font-size:11px;font-weight:650;color:#ffe49e;line-height:1.35}
 .pro-status-msg.ok{color:#a7f3d0}
 .pro-status-msg[hidden]{display:none}
+
+@media (max-width:420px){
+  body{width:100%;max-width:100vw;min-height:0}
+  .hero{padding:16px 16px 20px}
+  main{padding:0 10px 12px}
+  .card,.pro-card{padding:12px}
+  .mode-tabs{flex-wrap:wrap}
+  .mode-tab{min-height:40px;padding:10px 8px}
+  .mode-popout{width:40px;height:40px}
+  .auth-icon-btn{min-height:40px;padding:8px 9px}
+  .auth-tile-code{font-size:24px;letter-spacing:1px}
+  .auth-qr-svg{max-width:100%;height:auto}
+  .auth-list{max-height:none}
+  .switch{width:44px;height:26px}
+  .slider:before{width:20px;height:20px}
+  .switch input:checked+.slider:before{transform:translateX(18px)}
+  button,select,.choice,.secondary,.text-button{min-height:40px}
+  .text-button{display:inline-flex;align-items:center}
+}
