@@ -69,7 +69,9 @@ export const ECOSYSTEMS = Object.freeze([
   { siteDomains: ['woo.org', 'woox.io'], mailDomains: ['woo.org', 'woox.io'], aliases: ['woox', 'woo x'] },
   { siteDomains: ['shopify.com', 'accounts.shopify.com', 'admin.shopify.com'], mailDomains: ['shopify.com', 'accounts.shopify.com', 'mailer.shopify.com'], aliases: ['shopify'] },
   { siteDomains: ['netlify.com', 'app.netlify.com'], mailDomains: ['netlify.com', 'mail.netlify.com'], aliases: ['netlify'] },
-  { siteDomains: ['digitalocean.com', 'cloud.digitalocean.com'], mailDomains: ['digitalocean.com', 'email.digitalocean.com'], aliases: ['digitalocean', 'digital ocean'] }
+  { siteDomains: ['digitalocean.com', 'cloud.digitalocean.com'], mailDomains: ['digitalocean.com', 'email.digitalocean.com'], aliases: ['digitalocean', 'digital ocean'] },
+  { siteDomains: ['cursor.com', 'cursor.sh'], mailDomains: ['cursor.com', 'mail.cursor.com'], aliases: ['cursor'] },
+  { siteDomains: ['auth0.com', 'okta.com'], mailDomains: ['auth0.com', 'okta.com'], aliases: ['auth0', 'okta'] }
 ]);
 
 const SHARED_SUFFIX_REGEX = /(?:^|\.)(?:github\.io|pages\.dev|vercel\.app|netlify\.app|web\.app|appspot\.com|herokuapp\.com|onrender\.com|railway\.app|fly\.dev|supabase\.co|firebaseapp\.com|workers\.dev)$/;

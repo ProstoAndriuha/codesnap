@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findMessages, findHistoryMessages, getGmailHistoryId, syncGmailMessages, getStoredGmailHistoryId, setStoredGmailHistoryId, clearStoredGmailHistoryId } from '../src/gmail.js';
+import {
+  findMessages,
+  findHistoryMessages,
+  getGmailHistoryId,
+  syncGmailMessages,
+  getStoredGmailHistoryId,
+  setStoredGmailHistoryId,
+  clearStoredGmailHistoryId,
+  gmailRateLimitReason,
+  parseRetryAfter,
+  gmailCooldownMs,
+  getGmailCooldown,
+  resetGmailCooldown,
+  describeGmailCooldown,
+  GMAIL_COOLDOWN_BASE_MS,
+  GMAIL_COOLDOWN_MAX_MS
+} from '../src/gmail.js';
 
 function installSessionStorage(initial = {}) {
   const prior = globalThis.chrome;
@@ -33,7 +49,6 @@ const messageDetail = (id, body = 'Your verification code is 483921') => ({
     }
   })
 });
-
 test('expired OAuth maps to a non-sensitive error', async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => ({ status: 401, ok: false });
@@ -325,3 +340,100 @@ test('apiFetch retries on 429 rate limit with backoff and succeeds on next attem
   } finally { globalThis.fetch = original; }
 });
 
+
+const quotaBody = reason => ({ error: { code: 403, message: 'Rate limit exceeded', errors: [{ domain: 'usageLimits', reason, message: 'Rate limit exceeded' }] } });
+
+test('403 JSON errors with rateLimit, userRate or quotaExceeded reasons are recognised as rate limits', () => {
+  assert.equal(gmailRateLimitReason(quotaBody('rateLimitExceeded')), 'rateLimitExceeded');
+  assert.equal(gmailRateLimitReason(quotaBody('userRateLimitExceeded')), 'userRateLimitExceeded');
+  assert.equal(gmailRateLimitReason(quotaBody('quotaExceeded')), 'quotaExceeded');
+  assert.equal(gmailRateLimitReason({ error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exhausted' } }), 'RESOURCE_EXHAUSTED');
+  assert.equal(gmailRateLimitReason(quotaBody('insufficientPermissions')), null);
+  assert.equal(gmailRateLimitReason({ error: { code: 403, message: 'Forbidden', errors: [{ reason: 'forbidden' }] } }), null);
+  assert.equal(gmailRateLimitReason(null), null);
+  assert.equal(gmailRateLimitReason('not json'), null);
+});
+
+test('Retry-After accepts delay-seconds and HTTP dates', () => {
+  const now = Date.parse('2026-01-01T00:00:00Z');
+  assert.equal(parseRetryAfter('120', now), 120_000);
+  assert.equal(parseRetryAfter('Thu, 01 Jan 2026 00:00:45 GMT', now), 45_000);
+  assert.equal(parseRetryAfter('Wed, 31 Dec 2025 23:59:00 GMT', now), 0);
+  assert.equal(parseRetryAfter('soon', now), null);
+  assert.equal(parseRetryAfter(null, now), null);
+});
+
+test('cooldown backoff doubles per consecutive rate limit, is capped, and honours Retry-After', () => {
+  assert.equal(gmailCooldownMs(1), GMAIL_COOLDOWN_BASE_MS);
+  assert.equal(gmailCooldownMs(2), GMAIL_COOLDOWN_BASE_MS * 2);
+  assert.equal(gmailCooldownMs(3), GMAIL_COOLDOWN_BASE_MS * 4);
+  assert.equal(gmailCooldownMs(30), GMAIL_COOLDOWN_MAX_MS);
+  assert.equal(gmailCooldownMs(1, 90_000), 90_000);
+  assert.equal(gmailCooldownMs(3, 5_000), 5_000);
+  assert.equal(gmailCooldownMs(1, 0), 1_000);
+});
+
+test('cooldown status message is calm and states when checks resume', () => {
+  assert.equal(describeGmailCooldown(30_000), 'Gmail is busy. Checks will resume after 30 seconds.');
+  assert.equal(describeGmailCooldown(400), 'Gmail is busy. Checks will resume after 1 second.');
+  assert.equal(describeGmailCooldown(4 * 60_000), 'Gmail is busy. Checks will resume after about 4 minutes.');
+});
+
+for (const status of [403, 429]) {
+  test(`HTTP ${status} rateLimit JSON starts a cooldown that pauses further Gmail requests`, async () => {
+    const original = globalThis.fetch;
+    resetGmailCooldown();
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return { ok: false, status, headers: new Headers(), json: async () => quotaBody('userRateLimitExceeded') };
+    };
+    try {
+      await assert.rejects(findMessages('token', 'test@example.com'), error => {
+        assert.equal(error.message, 'RATE_LIMIT');
+        assert.ok(error.retryAfterMs > 0 && error.retryAfterMs <= GMAIL_COOLDOWN_BASE_MS);
+        return true;
+      });
+      assert.equal(calls, 1);
+      assert.equal(getGmailCooldown().active, true);
+      await assert.rejects(findMessages('token', 'test@example.com'), { message: 'RATE_LIMIT' });
+      assert.equal(calls, 1, 'requests during cooldown must not reach Gmail');
+    } finally { globalThis.fetch = original; resetGmailCooldown(); }
+  });
+}
+
+test('cooldown respects the Retry-After header of a rate-limited response', async () => {
+  const original = globalThis.fetch;
+  resetGmailCooldown();
+  globalThis.fetch = async () => ({ ok: false, status: 403, headers: new Headers({ 'Retry-After': '300' }), json: async () => quotaBody('rateLimitExceeded') });
+  try {
+    await assert.rejects(findMessages('token', 'test@example.com'), { message: 'RATE_LIMIT' });
+    const { remainingMs } = getGmailCooldown();
+    assert.ok(remainingMs > 295_000 && remainingMs <= 300_000);
+  } finally { globalThis.fetch = original; resetGmailCooldown(); }
+});
+
+test('403 without a rate-limit reason still maps to PERMISSION_DENIED and starts no cooldown', async () => {
+  const original = globalThis.fetch;
+  resetGmailCooldown();
+  globalThis.fetch = async () => ({ ok: false, status: 403, headers: new Headers(), json: async () => quotaBody('insufficientPermissions') });
+  try {
+    await assert.rejects(findMessages('token', 'test@example.com'), { message: 'PERMISSION_DENIED' });
+    assert.equal(getGmailCooldown().active, false);
+  } finally { globalThis.fetch = original; resetGmailCooldown(); }
+});
+
+test('cooldown uses the retry time Gmail puts in a userRateLimitExceeded message', async () => {
+  const original = globalThis.fetch;
+  resetGmailCooldown();
+  const retryAt = new Date(Date.now() + 120_000).toISOString();
+  globalThis.fetch = async () => ({
+    ok: false, status: 429, headers: new Headers(),
+    json: async () => ({ error: { code: 429, message: `User-rate limit exceeded.  Retry after ${retryAt}`, errors: [{ reason: 'rateLimitExceeded' }] } })
+  });
+  try {
+    await assert.rejects(findMessages('token', 'test@example.com'), { message: 'RATE_LIMIT' });
+    const { remainingMs } = getGmailCooldown();
+    assert.ok(remainingMs > 110_000 && remainingMs <= 120_000);
+  } finally { globalThis.fetch = original; resetGmailCooldown(); }
+});

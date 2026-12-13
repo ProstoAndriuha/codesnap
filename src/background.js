@@ -39,6 +39,14 @@ import {
 } from './totp.js';
 import { decodeCroppedQrDataUrl, classifyQrStringsForTotp } from './qr-scanner.js';
 import { getProStatus, activateProLicense, deactivateProLicense, FREE_TOTP_LIMIT } from './license.js';
+import {
+  createSmartPollingState,
+  applyPollSignal,
+  evaluatePolling,
+  isPollDue,
+  notePoll,
+  signalsFromFieldStatus
+} from './smart-polling.js';
 
 const protectLocalStorage = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
 const contentSettingsKeys = [
@@ -69,6 +77,24 @@ function phishingBlockedPayload(alert) {
 }
 
 const sessions = new SessionStore();
+// Smart Polling (docs/smart-polling.md): one fail-open scheduler fed by
+// content/popup/hotkey/tab signals. Search responses carry its verdict so
+// content and popup retry loops adapt instead of using fixed delays only.
+const smartPolling = createSmartPollingState();
+const wakingSessions = new Set();
+function pollingSnapshot() {
+  const evaluated = evaluatePolling(smartPolling, Date.now());
+  return {
+    tier: evaluated.tier,
+    intervalMs: evaluated.intervalMs,
+    nextDelayMs: evaluated.intervalMs,
+    reasons: evaluated.reasons,
+    manualBoostUntil: smartPolling.manualBoostUntil || null
+  };
+}
+function noteSmartPoll() {
+  notePoll(smartPolling, Date.now());
+}
 const errors = {
   AUTH_EXPIRED: 'Gmail authorization expired. Connect again in the popup.',
   PERMISSION_DENIED: 'Gmail access was denied. Check OAuth setup and permissions.',
@@ -132,6 +158,7 @@ function matchingUnreadHint(hints, origin, siteId, siteContext) {
 }
 
 async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, detectedAt = null, siteContext = {}, accountSelection = null, channel = 'unknown', automatic = false, inline = false }) {
+  noteSmartPoll();
   const key = sessionKey(tabId, frameId);
   if (!origin?.startsWith('https://') || !(await tabMatches(tabId, origin, fieldId, frameId))) return { status: 'changed', message: 'The verification page changed. Try again.' };
   if (channel === 'authenticator' || channel === 'sms') return { status: 'not_email', message: channel === 'authenticator' ? 'This field requests an authenticator-app code, not an email code.' : 'This field requests an SMS code, not an email code.' };
@@ -480,6 +507,109 @@ async function handleWebmailPush(request, sender) {
     }
   }
   return { status: 'ok', pushed: pushedCount };
+}
+
+// Re-poll sessions that are already waiting (the user asked for a code and
+// it has not arrived yet). Wake triggers and the periodic tick share this
+// path; results are pushed through the same CODE_FOUND message the webmail
+// push uses, so delivery semantics do not change with the trigger.
+async function wakeWaitingSessions({ tabId = null, origin = null } = {}) {
+  const { mutedOrigins = [] } = await chrome.storage.local.get('mutedOrigins').catch(() => ({}));
+  let polled = 0;
+  for (const [key, session] of sessions.entries()) {
+    const keyStr = String(key);
+    const [tabPart, framePart] = keyStr.includes(':') ? keyStr.split(':') : [keyStr, '0'];
+    const targetTabId = Number(tabPart);
+    const targetFrameId = Number(framePart || 0);
+    if (!Number.isInteger(targetTabId)) continue;
+    if (tabId !== null && targetTabId !== tabId) continue;
+    if (origin && session.origin !== origin) continue;
+    if (session.status !== 'waiting' && session.status !== 'searching') continue;
+    if (Array.isArray(mutedOrigins) && mutedOrigins.includes(session.origin)) continue;
+    if (Date.now() - session.created > SEARCH_WINDOW_SECONDS * 1000) continue;
+    if (wakingSessions.has(keyStr)) continue;
+    wakingSessions.add(keyStr);
+    polled++;
+    try {
+      const result = await search({
+        tabId: targetTabId,
+        frameId: targetFrameId,
+        origin: session.origin,
+        siteId: session.siteId ?? 'generic',
+        fieldId: session.fieldId ?? null,
+        detectedAt: session.startedAt ?? session.created ?? null,
+        siteContext: session.siteContext ?? {},
+        channel: 'email',
+        automatic: true,
+        inline: true
+      });
+      const latest = sessions.get(key);
+      if (!latest || latest.sessionId !== session.sessionId) continue;
+      if (result.status === 'found' || result.status === 'review') {
+        chrome.tabs.sendMessage(
+          targetTabId,
+          { ...result, type: 'CODE_FOUND', fieldId: latest.fieldId },
+          { frameId: targetFrameId }
+        ).catch(() => {});
+      } else if (result.status === 'ambiguous' && result.candidates?.length) {
+        chrome.tabs.sendMessage(
+          targetTabId,
+          { ...result, type: 'CODE_FOUND', fieldId: latest.fieldId },
+          { frameId: targetFrameId }
+        ).catch(() => {});
+      }
+    } catch { /* A failed wake poll leaves the waiting session for the next tick. */ }
+    finally { wakingSessions.delete(keyStr); }
+  }
+  return polled;
+}
+
+async function smartPollTick() {
+  const evaluated = evaluatePolling(smartPolling, Date.now());
+  if (evaluated.tier === 'idle') return { tier: evaluated.tier, polled: 0 };
+  if (!isPollDue(smartPolling, Date.now())) return { tier: evaluated.tier, polled: 0 };
+  const polled = await wakeWaitingSessions({});
+  return { tier: evaluated.tier, polled };
+}
+
+async function handlePollSignal(request, sender) {
+  const kind = request.kind;
+  const fromContent = Boolean(sender?.tab?.id);
+  const isExtensionPage = sender?.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender?.tab && !sender?.url);
+  const tabId = fromContent ? sender.tab.id : (Number.isInteger(request.tabId) ? request.tabId : null);
+  let url = fromContent ? (sender.url || request.url || '') : (request.url || '');
+  if (fromContent && !url && Number.isInteger(tabId)) {
+    // Synthetic senders (tabs.onActivated) carry no URL; look the tab up.
+    try { url = (await chrome.tabs?.get?.(tabId))?.url || ''; } catch { url = ''; }
+  }
+  const origin = originOf(url) || (typeof request.origin === 'string' && request.origin.startsWith('https://') ? request.origin : null);
+  if (fromContent) {
+    if (!origin?.startsWith('https://')) return { status: 'ignored' };
+    if (request.origin && originOf(sender.url || '') && request.origin !== originOf(sender.url || '')) return { status: 'ignored' };
+  } else if (!isExtensionPage) {
+    return { status: 'untrusted', message: 'Invalid page.' };
+  }
+  const signal = { ...request, kind, tabId, url: url || null, origin };
+  const applied = applyPollSignal(smartPolling, signal, Date.now());
+  // Instant wake-up: only initiators that are not already searching run a
+  // background re-poll here. Newly detected fields are checked immediately
+  // by the reporting content script's own watch, popup-open by the popup's
+  // delay-0 search, and the hotkey by quick-fill; those paths record the
+  // fast tier (above) so retries and the background tick stay fast.
+  if (applied.wake && ['recent_submit', 'tab_activated', 'popup_opened', 'navigation'].includes(kind)) {
+    if (kind === 'tab_activated' && tabId !== null && !applied.reasons.includes('otp_field') && !applied.reasons.includes('link_prompt')) {
+      // Status unknown for this tab: ask it, then decide (fail open).
+      try {
+        const status = await chrome.tabs.sendMessage(tabId, { type: 'FIELD_STATUS' }, { frameId: 0 }).catch(() => null);
+        const derived = signalsFromFieldStatus(status, { tabId, url, origin });
+        const reapplied = applyPollSignal(smartPolling, derived, Date.now());
+        if (reapplied.wake) void wakeWaitingSessions({ tabId, origin: derived.origin || origin });
+      } catch { /* Tab may have closed; the tier already failed open. */ }
+    } else {
+      void wakeWaitingSessions({ tabId, origin });
+    }
+  }
+  return { status: 'ok', wake: applied.wake, polling: pollingSnapshot() };
 }
 
 async function scheduleClipboardClear() {
@@ -956,12 +1086,19 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       if (!target) return { status: 'error', message: 'Webmail tab is closed.' };
       return { status: await focusWebmailTab(target.tabId) ? 'ok' : 'error' };
     }
+    if (request.type === 'POLL_SIGNAL') {
+      return handlePollSignal(request, sender);
+    }
     if (request.type === 'SEARCH_INLINE') {
       if (!sender.tab?.id || originOf(sender.url) !== request.origin) return { status: 'untrusted', message: 'Invalid page.' };
       const siteId = siteForOrigin(request.origin) ?? 'generic';
-      return search({ tabId: sender.tab.id, frameId: sender.frameId ?? 0, origin: request.origin, siteId, fieldId: request.fieldId, detectedAt: request.detectedAt, siteContext: request.siteContext, channel: request.channel, automatic: request.automatic === true, inline: true });
+      const result = await search({ tabId: sender.tab.id, frameId: sender.frameId ?? 0, origin: request.origin, siteId, fieldId: request.fieldId, detectedAt: request.detectedAt, siteContext: request.siteContext, channel: request.channel, automatic: request.automatic === true, inline: true });
+      return { ...result, polling: pollingSnapshot() };
     }
-    if (request.type === 'SEARCH_POPUP' && !sender.tab) return search(request);
+    if (request.type === 'SEARCH_POPUP' && !sender.tab) {
+      const result = await search(request);
+      return { ...result, polling: pollingSnapshot() };
+    }
     if (request.type === 'INSERT_POPUP' && !sender.tab) return insert(request);
     if (request.type === 'OPEN_LINK_POPUP' && !sender.tab) return openLink(request);
     if (request.type === 'TRUST_CANDIDATE' && !sender.tab) return trustCandidate(request);
@@ -1067,9 +1204,13 @@ chrome.commands?.onCommand?.addListener?.(async command => {
   if (command !== 'fill-verification-code') return;
   const tabs = await chrome.tabs?.query?.({ active: true, lastFocusedWindow: true }).catch(() => []);
   const tab = tabs?.[0] ?? (await chrome.tabs?.query?.({ active: true, currentWindow: true }).catch(() => []))?.[0];
+  // Alt+Shift+V is an instant wake-up: record the manual boost first so
+  // the quick-fill search (and any retries) run in the fast tier.
+  if (tab) applyPollSignal(smartPolling, { kind: 'hotkey', tabId: tab.id, url: tab.url || null, origin: originOf(tab.url || '') }, Date.now());
   if (tab) await triggerQuickFill(tab);
 });
 chrome.alarms?.onAlarm?.addListener?.(async alarm => {
+  if (alarm?.name === 'codesnap-smart-poll') { await smartPollTick().catch(() => {}); return; }
   if (alarm?.name !== 'codesnap-clear-clipboard') return;
   const { autoClearClipboard } = await chrome.storage.local.get('autoClearClipboard');
   if (autoClearClipboard === false) return;
@@ -1080,8 +1221,23 @@ chrome.alarms?.onAlarm?.addListener?.(async alarm => {
 chrome.tabs.onRemoved.addListener(tabId => {
   sessions.deleteTab(tabId);
   unregisterWebmailTab(tabId);
+  applyPollSignal(smartPolling, { kind: 'tab_closed', tabId }, Date.now());
 });
 chrome.tabs.onUpdated.addListener((tabId, changes) => {
-  if (changes.url) sessions.deleteTab(tabId);
+  if (changes.url) {
+    sessions.deleteTab(tabId);
+    // SPA/full navigations are how new verification screens appear;
+    // an auth-like destination raises the tier even before its field
+    // mounts (delayed inputs, magic-link pages).
+    applyPollSignal(smartPolling, { kind: 'navigation', tabId, url: changes.url, origin: originOf(changes.url) }, Date.now());
+  }
 });
-setInterval(() => sessions.expire(), 60_000);
+chrome.tabs?.onActivated?.addListener?.(({ tabId } = {}) => {
+  if (!Number.isInteger(tabId)) return;
+  void handlePollSignal({ type: 'POLL_SIGNAL', kind: 'tab_activated', tabId }, { tab: { id: tabId } }).catch(() => {});
+});
+// Periodic Smart Polling tick. The alarm (30s, the MV3 floor) is the
+// reliable driver across worker restarts; the 60s interval below is a
+// belt-and-braces fallback while the worker stays alive.
+try { chrome.alarms?.create?.('codesnap-smart-poll', { periodInMinutes: 0.5 }); } catch { /* Alarms unavailable (tests/unsupported). */ }
+setInterval(() => { sessions.expire(); void smartPollTick().catch(() => {}); }, 60_000);

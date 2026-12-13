@@ -297,7 +297,7 @@ export async function mountAuthenticatorView(container, options = {}) {
         }
         const res = await sendTotpAction({ command: 'import', text: rawText });
         drawerMode = null;
-        setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, всего: ${res.total})`, 'ok');
+        setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, ${res.skipped ? `пропущено: ${res.skipped}, ` : ''}всего: ${res.total})`, 'ok');
         await refreshList();
       };
 
@@ -371,7 +371,7 @@ export async function mountAuthenticatorView(container, options = {}) {
           const res = await sendTotpAction({ command: 'import', text });
           pasteArea.value = '';
           drawerMode = null;
-          setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, всего: ${res.total})`, 'ok');
+          setStatus(`✓ Импортировано: +${res.imported} (обновлено: ${res.updated}, ${res.skipped ? `пропущено: ${res.skipped}, ` : ''}всего: ${res.total})`, 'ok');
           await refreshList();
         } catch (err) {
           setStatus(err.message, 'err');

@@ -4,6 +4,9 @@ All notable changes to **CodeSnap** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **`otpAfter()` / `waitForVerification()` async helpers (`codesnap-otp`)**: poll a caller-supplied `fetchMessages()` for a verification code or activation link that arrived after the action started, with `timeoutMs`, `pollIntervalMs`, `AbortSignal` support and a `VerificationTimeoutError` on timeout ([#199](https://github.com/ProstoAndriuha/codesnap/issues/199)).
+
 ## [1.5.0] - 2026-12-12
 
 ### Added

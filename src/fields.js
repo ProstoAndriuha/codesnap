@@ -698,6 +698,8 @@ globalThis.VerificationFields = (() => {
   }
 
   const LINK_PROMPT = /(?:check\s+your\s+(?:e-?mail|inbox)|we(?:'ve|\s+have)?\s+sent\s+(?:you\s+)?(?:a|an)\s+(?:confirmation|verification|activation|magic|login|sign-?in)\s+link|(?:confirmation|verification|activation|magic|sign-?in)\s+link\s+(?:has\s+been\s+|was\s+)?sent|click\s+the\s+link\s+(?:we\s+sent|in\s+(?:your|the)\s+email)|verify\s+your\s+e-?mail\s+address|confirm\s+your\s+e-?mail|проверьте\s+(?:свою\s+)?(?:почту|эл\.?\s*почту|ящик)|мы\s+отправили\s+(?:вам\s+)?ссылку|ссылка\s+(?:для\s+)?(?:подтверждения|активации|входа)\s+отправлена|перейдите\s+по\s+ссылке\s+из\s+письма|подтвердите\s+(?:ваш\s+)?(?:e-?mail|адрес\s+почты)|vérifiez\s+votre\s+boîte|lien\s+de\s+(?:confirmation|vérification)|bestätigungslink\s+gesendet)/i;
+  const LINK_PROMPT_IGNORED = 'blockquote, q, code, pre, nav, footer, script, style, noscript, [aria-hidden="true"]';
+  const LINK_PROMPT_QUOTES = /"[^"]*"|“[^”]*”|«[^»]*»|‘[^’]*’/g;
 
   function elementShown(el) {
     for (let node = el; node; node = node.parentElement || node.getRootNode?.().host) {
@@ -708,6 +710,27 @@ globalThis.VerificationFields = (() => {
     return true;
   }
 
+  function linkPromptText(el) {
+    const doc = el?.ownerDocument;
+    if (!doc?.createTreeWalker) return (el?.textContent || '').replace(LINK_PROMPT_QUOTES, ' ').replace(/\s+/g, ' ').trim();
+    const walker = doc.createTreeWalker(el, doc.defaultView?.NodeFilter?.SHOW_TEXT ?? 4);
+    const chunks = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement?.closest(LINK_PROMPT_IGNORED)) continue;
+      chunks.push(node.nodeValue || '');
+    }
+    return chunks.join(' ').replace(LINK_PROMPT_QUOTES, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function linkPromptContentPage(el) {
+    const root = el.closest('main, article, body');
+    if (!root) return false;
+    return root.matches('article')
+      || (root.querySelectorAll('h1, h2, h3, [role="heading"]').length > 1)
+      || (root.querySelectorAll('p').length > 3)
+      || linkPromptText(root).length > 500;
+  }
+
   function detectLinkPrompt(root = document) {
     const loc = root?.location ?? globalThis.location;
     if (loc && globalThis.CodeSnapWebmail?.detectProvider?.(loc.hostname, loc.pathname)) return null;
@@ -716,15 +739,23 @@ globalThis.VerificationFields = (() => {
       ? modalContainers
       : [...(root.querySelectorAll?.('main, form, section, article, [class*="verify" i], [class*="confirm" i], [class*="magic" i], [class*="check-email" i], [class*="pending" i]') ?? [])].filter(elementShown);
     if (!containers.length && root.body && elementShown(root.body)) containers.push(root.body);
+    const authPath = /(?:^|[\/_-])(?:auth|login|sign[-_]?in|verify|verification|confirm|confirmation|activation|magic|check[-_]?email)(?:[\/_-]|$)/i.test(loc?.pathname || '');
 
     for (const container of containers) {
-      const text = (container.textContent || '').replace(/\s+/g, ' ').trim();
+      const text = linkPromptText(container);
       if (text.length < 15 || text.length > 1500) continue;
       const hasCredentialInput = [...(container.querySelectorAll?.('input[type="email"], input[type="password"], input[name*="email" i], input[autocomplete="email"]') ?? [])].some(el => !el.disabled && elementShown(el));
       if (hasCredentialInput) continue;
-      if (!LINK_PROMPT.test(text)) continue;
-      const anchor = [...(container.querySelectorAll?.('h1, h2, h3, [role="heading"], button, p') ?? [])].find(elementShown) || container;
-      return { type: 'link-prompt', inputs: [], score: 6, anchor, context: text.slice(0, 500), channel: 'email', subchannel: 'email_link', providerHint: null, confidence: 'high', expectedLength: null };
+      const promptElements = [...(container.querySelectorAll?.('h1, h2, h3, [role="heading"], button, p') ?? [])].filter(elementShown);
+      if (container.matches?.('h1, h2, h3, [role="heading"], button, p')) promptElements.unshift(container);
+      for (const anchor of promptElements) {
+        const promptText = linkPromptText(anchor);
+        if (promptText.length < 15 || promptText.length > 300 || !LINK_PROMPT.test(promptText)) continue;
+        const isHeading = anchor.matches('h1, h2, h3, [role="heading"]');
+        const isFocused = Boolean(anchor.closest('form, dialog[open], [role="dialog"], [aria-modal="true"], [class*="verify" i], [class*="confirm" i], [class*="magic" i], [class*="check-email" i], [class*="pending" i]'));
+        if (linkPromptContentPage(container) && !isHeading && !isFocused && !authPath) continue;
+        return { type: 'link-prompt', inputs: [], score: 6, anchor, context: text.slice(0, 500), channel: 'email', subchannel: 'email_link', providerHint: null, confidence: 'high', expectedLength: null };
+      }
     }
     return null;
   }

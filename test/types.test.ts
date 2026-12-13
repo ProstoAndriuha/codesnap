@@ -6,6 +6,15 @@ import {
   checkPhishingRisk,
   parseTotpInput,
   generateTotpCode,
+  IMAP_PROVIDERS,
+  ImapClient,
+  resolveImapServer,
+  parseRfc822Message,
+  readImapMailbox,
+  fetchImapVerification,
+  otpAfter,
+  waitForVerification,
+  VerificationTimeoutError,
 } from '../lib/index.js';
 import type {
   EmailMessage,
@@ -15,6 +24,12 @@ import type {
   TotpCodeResult,
   VerificationResult,
   ActionLink,
+  ImapClientOptions,
+  ImapServer,
+  ImapVerificationResult,
+  MailboxMessage,
+  ParsedMimeMessage,
+  WaitForVerificationResult,
 } from '../lib/index.js';
 
 // Consumer-style smoke usage of the public TypeScript surface. This file is
@@ -65,3 +80,52 @@ async function makeCode(): Promise<TotpCodeResult> {
 }
 
 export { code, codes, links, ranked, status, risk, suspicious, secret, makeCode };
+
+const imapServer: ImapServer = resolveImapServer('gmail');
+const gmailHost: string = IMAP_PROVIDERS.gmail.host;
+const imapOptions: ImapClientOptions = { host: imapServer.host, port: imapServer.port };
+const imapClient: ImapClient = new ImapClient(imapOptions);
+const parsedMime: ParsedMimeMessage = parseRfc822Message('From: a@b.c\r\nSubject: hi\r\n\r\ncode 123456');
+
+async function readMailbox(): Promise<MailboxMessage[]> {
+  const mailbox = await readImapMailbox({ email: 'dev@example.com', password: 'app-password', provider: 'gmail' });
+  return mailbox.messages;
+}
+
+async function readImapCode(): Promise<ImapVerificationResult> {
+  return fetchImapVerification({ email: 'dev@example.com', password: 'app-password', host: 'imap.example.com', origin: 'https://github.com' });
+}
+
+export { imapServer, gmailHost, imapClient, parsedMime, readMailbox, readImapCode };
+
+async function clickAndWaitForCode(): Promise<string | null> {
+  const result: WaitForVerificationResult = await otpAfter(async () => {}, {
+    fetchMessages: async ({ signal, startedAt }) => {
+      const aborted: boolean = signal.aborted;
+      return aborted ? [] : [{ ...message, timestamp: startedAt + 1 }];
+    },
+    origin: 'https://github.com',
+    signal: new AbortController().signal,
+    timeoutMs: 30_000,
+    pollIntervalMs: 500,
+  });
+  const elapsedMs: number = result.elapsedMs;
+  const sender: string | undefined = result.message.from;
+  return elapsedMs >= 0 && sender ? result.code : result.link?.url ?? null;
+}
+
+async function waitForMailboxLink(): Promise<string | undefined> {
+  try {
+    const result = await waitForVerification<EmailMessage & { mailpitId: string }>({
+      fetchMessages: () => null,
+      startedAt: Date.now(),
+      startToleranceMs: 0,
+    });
+    return result.message.mailpitId;
+  } catch (error) {
+    if (error instanceof VerificationTimeoutError) return `${error.attempts} polls in ${error.elapsedMs} ms`;
+    throw error;
+  }
+}
+
+export { clickAndWaitForCode, waitForMailboxLink };

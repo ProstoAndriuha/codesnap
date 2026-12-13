@@ -259,5 +259,14 @@
   },
   "withdrawCheckDescription": {
     "message": "출금 이메일의 금액과 지갑 주소를 코드 옆에 표시해 주소 변조를 막습니다."
+  },
+  "languageTitle": {
+    "message": "언어"
+  },
+  "languageAuto": {
+    "message": "자동 (브라우저 언어)"
+  },
+  "languageDescription": {
+    "message": "브라우저 언어를 변경하지 않고 이 팝업에서 다른 언어를 사용합니다."
   }
 }
