@@ -87,6 +87,10 @@ export async function mountAuthenticatorView(container, options = {}) {
   let activeQrSecretVisible = false;
   let qrAutoHideTimer = null;
   let qrSvgFactory = null;
+  let migrationQrBatches = [];
+  let migrationQrIndex = 0;
+  let migrationQrTimer = null;
+  let migrationQrHostEl = null;
   let lastCounterKey = '';
   let statusMsg = '';
   let statusTone = 'info';
@@ -395,6 +399,11 @@ export async function mountAuthenticatorView(container, options = {}) {
           mime: 'application/json;charset=utf-8',
           confirmLabel: 'Confirm .json download',
           doneStatus: '✓ Бэкап .json скачан локально.'
+        },
+        migrationQr: {
+          confirmLabel: 'Confirm QR display',
+          doneStatus: '✓ QR-код для переноса на телефон готов. Отсканируйте его приложением аутентификатора.',
+          warningText: 'This QR code contains unencrypted 2FA secret keys. Only display it when nobody else can see your screen, and scan it with your phone app right away.'
         }
       };
 
@@ -414,7 +423,7 @@ export async function mountAuthenticatorView(container, options = {}) {
 
         const warnText = document.createElement('p');
         warnText.className = 'auth-export-warning';
-        warnText.textContent = '⚠ This file contains unencrypted 2FA secret keys — store it securely.';
+        warnText.textContent = cfg.warningText || '⚠ This file contains unencrypted 2FA secret keys — store it securely.';
 
         const actions = document.createElement('div');
         actions.className = 'auth-export-confirm-actions';
@@ -425,6 +434,23 @@ export async function mountAuthenticatorView(container, options = {}) {
         confirmBtn.textContent = cfg.confirmLabel;
         confirmBtn.addEventListener('click', async () => {
           try {
+            if (format === 'migrationQr') {
+              const res = await sendTotpAction({ command: 'export_migration' });
+              const batches = Array.isArray(res.batches) ? res.batches : [];
+              if (!batches.length) throw new Error('В хранилище 2FA нет ключей для экспорта.');
+              const { createQrSvgElement } = await import('./qr-generator.js');
+              qrSvgFactory = createQrSvgElement;
+              migrationQrBatches = batches;
+              migrationQrIndex = 0;
+              pendingExportFormat = null;
+              renderExportConfirm();
+              clearTimeout(migrationQrTimer);
+              migrationQrTimer = setTimeout(() => hideMigrationQrPreview(), 60_000);
+              migrationQrTimer?.unref?.();
+              renderMigrationQrHost();
+              setStatus(cfg.doneStatus, 'ok');
+              return;
+            }
             const res = await sendTotpAction({ command: 'export', format });
             triggerDownload(cfg.filename, res.data, cfg.mime);
             pendingExportFormat = null;
@@ -467,10 +493,25 @@ export async function mountAuthenticatorView(container, options = {}) {
         renderExportConfirm();
       });
 
-      exportRow.append(expTxt, expJson);
+      const expMigrationQr = document.createElement('button');
+      expMigrationQr.type = 'button';
+      expMigrationQr.className = 'text-button auth-export-migration-btn';
+      expMigrationQr.textContent = '📱 QR для телефона (migration)';
+      expMigrationQr.addEventListener('click', () => {
+        pendingExportFormat = 'migrationQr';
+        renderExportConfirm();
+      });
+
+      const migrationQrHost = document.createElement('div');
+      migrationQrHost.className = 'auth-migration-qr-host';
+      migrationQrHost.hidden = true;
+      migrationQrHostEl = migrationQrHost;
+
+      exportRow.append(expTxt, expJson, expMigrationQr);
       renderExportConfirm();
-      box.append(heading, desc, fileLabel, pasteArea, importTextBtn, exportRow, exportConfirmHost);
+      box.append(heading, desc, fileLabel, pasteArea, importTextBtn, exportRow, exportConfirmHost, migrationQrHost);
       drawer.append(box);
+      renderMigrationQrHost();
       return;
     }
 
@@ -743,6 +784,97 @@ export async function mountAuthenticatorView(container, options = {}) {
     activeQrUri = '';
     activeQrSecret = '';
     activeQrSecretVisible = false;
+  }
+
+  function hideMigrationQrPreview() {
+    clearTimeout(migrationQrTimer);
+    migrationQrTimer = null;
+    migrationQrBatches = [];
+    migrationQrIndex = 0;
+    renderMigrationQrHost();
+  }
+
+  function renderMigrationQrHost() {
+    if (!migrationQrHostEl) return;
+    migrationQrHostEl.replaceChildren();
+    const batch = migrationQrBatches[migrationQrIndex];
+    if (!batch?.uri || !qrSvgFactory) {
+      migrationQrHostEl.hidden = true;
+      return;
+    }
+    migrationQrHostEl.hidden = false;
+
+    const boxEl = document.createElement('div');
+    boxEl.className = 'auth-migration-qr-box';
+
+    const counter = document.createElement('p');
+    counter.className = 'auth-migration-qr-counter';
+    const total = Number(batch.batchSize) || migrationQrBatches.length;
+    const index = Number.isFinite(Number(batch.batchIndex)) ? Number(batch.batchIndex) : migrationQrIndex;
+    counter.textContent = `QR ${index + 1} / ${total}`;
+
+    let svgEl;
+    try {
+      svgEl = qrSvgFactory(document, batch.uri, { className: 'auth-qr-svg auth-migration-qr-svg' });
+    } catch {
+      const errText = document.createElement('p');
+      errText.className = 'auth-qr-hint';
+      errText.textContent = 'QR-код слишком длинный для локального генератора.';
+      boxEl.append(counter, errText);
+      migrationQrHostEl.append(boxEl);
+      return;
+    }
+
+    const accounts = document.createElement('p');
+    accounts.className = 'auth-migration-qr-accounts';
+    accounts.textContent = (Array.isArray(batch.entries) ? batch.entries : [])
+      .map(entry => (entry.account ? `${entry.issuer}: ${entry.account}` : entry.issuer))
+      .filter(Boolean)
+      .join(', ');
+
+    const hint = document.createElement('p');
+    hint.className = 'auth-qr-hint';
+    hint.textContent = 'Отсканируйте камерой Google Authenticator / Aegis / Ente Auth на телефоне. Не показывайте экран посторонним.';
+
+    const navRow = document.createElement('div');
+    navRow.className = 'auth-migration-qr-nav';
+    navRow.addEventListener('click', e => e.stopPropagation());
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'secondary auth-migration-qr-prev-btn';
+    prevBtn.textContent = '← Назад';
+    prevBtn.disabled = migrationQrIndex <= 0;
+    prevBtn.addEventListener('click', () => {
+      if (migrationQrIndex > 0) {
+        migrationQrIndex--;
+        renderMigrationQrHost();
+      }
+    });
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'secondary auth-migration-qr-next-btn';
+    nextBtn.textContent = 'Вперёд →';
+    nextBtn.disabled = migrationQrIndex >= migrationQrBatches.length - 1;
+    nextBtn.addEventListener('click', () => {
+      if (migrationQrIndex < migrationQrBatches.length - 1) {
+        migrationQrIndex++;
+        renderMigrationQrHost();
+      }
+    });
+
+    const hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.className = 'text-button auth-migration-qr-hide-btn';
+    hideBtn.textContent = 'Скрыть QR';
+    hideBtn.addEventListener('click', () => hideMigrationQrPreview());
+
+    navRow.append(prevBtn, nextBtn, hideBtn);
+    boxEl.append(counter, svgEl);
+    if (accounts.textContent) boxEl.append(accounts);
+    boxEl.append(hint, navRow);
+    migrationQrHostEl.append(boxEl);
   }
 
   async function openQrTransfer(id) {
@@ -1036,6 +1168,7 @@ export async function mountAuthenticatorView(container, options = {}) {
       });
       pinProtected = Boolean(res.pinProtected);
       vaultLocked = Boolean(res.vaultLocked);
+      if (vaultLocked) hideMigrationQrPreview();
       phishingAlert = res.phishingAlert ?? { suspicious: false };
       proStatus = res.proStatus ?? proStatus;
       proBtn.textContent = proStatus?.isPro ? '✦ PRO' : '✦';
@@ -1179,6 +1312,7 @@ export async function mountAuthenticatorView(container, options = {}) {
     destroy() {
       clearInterval(ticker);
       clearTimeout(qrAutoHideTimer);
+      clearTimeout(migrationQrTimer);
       document.removeEventListener('keydown', onKeyDown);
     }
   };

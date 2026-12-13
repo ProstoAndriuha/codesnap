@@ -245,7 +245,199 @@ function readProtobufFields(bytes) {
   return fields;
 }
 
-export function parseOtpAuthMigrationUri(rawUri, fallback = {}) {
+function encodeProtobufVarint(value) {
+  let remaining = Math.floor(Number(value));
+  if (!Number.isFinite(remaining) || remaining < 0) throw new Error('TOTP_INVALID_SECRET');
+  const bytes = [];
+  do {
+    let byte = remaining % 128;
+    remaining = Math.floor(remaining / 128);
+    if (remaining > 0) byte |= 0x80;
+    bytes.push(byte);
+  } while (remaining > 0);
+  return new Uint8Array(bytes);
+}
+
+function encodeProtobufLengthDelimited(fieldNum, value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  return concatBytes([encodeProtobufVarint(fieldNum * 8 + 2), encodeProtobufVarint(bytes.length), bytes]);
+}
+
+function encodeProtobufVarintField(fieldNum, value) {
+  return concatBytes([encodeProtobufVarint(fieldNum * 8), encodeProtobufVarint(value)]);
+}
+
+function concatBytes(parts) {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+function pickMigrationOption(options, camelName, snakeName) {
+  if (options?.[camelName] !== undefined) return options[camelName];
+  return options?.[snakeName];
+}
+
+function normalizeMigrationBatchId(options = {}) {
+  const raw = pickMigrationOption(options, 'batchId', 'batch_id');
+  if (raw !== undefined && raw !== null) {
+    const value = Math.floor(Number(raw));
+    if (!Number.isFinite(value) || value < 0) throw new Error('TOTP_INVALID_SECRET');
+    return value;
+  }
+  try {
+    const random = new Uint8Array(4);
+    globalThis.crypto?.getRandomValues?.(random);
+    const generated = new DataView(random.buffer).getUint32(0, false) & 0x7fffffff;
+    if (generated || random.some(byte => byte !== 0)) return generated;
+  } catch { /* fall through to the deterministic fallback below */ }
+  return Math.floor(Date.now() / 1000) & 0x7fffffff;
+}
+
+function normalizeForMigration(entry) {
+  if (!entry || typeof entry !== 'object') throw new Error('TOTP_INVALID_SECRET');
+  const secretBytes = decodeBase32(entry.secret);
+  const issuer = String(entry.issuer ?? '').trim().slice(0, 60) || 'Account';
+  const account = String(entry.account ?? '').trim().slice(0, 80);
+  const rawAlgorithm = String(entry.algorithm || 'SHA1').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const algorithm = rawAlgorithm === 'SHA256' || rawAlgorithm === 'SHA512' ? rawAlgorithm : 'SHA1';
+  const digits = Number(entry.digits) === 8 ? 8 : 6;
+  const rawType = entry.type ?? entry.otpType;
+  const isHotp = rawType === 1 || rawType === '1' || /hotp/i.test(String(rawType ?? ''));
+  const counter = Number(entry.counter);
+  // Google's name field is "<issuer>:<account>". The issuer field itself is
+  // kept verbatim (only its copy inside name is colon-sanitized) so an issuer
+  // containing ":" still round-trips while the split in the decoder stays
+  // on the separator colon. An empty account keeps a trailing colon so the
+  // decoder yields account "" instead of mistakenly treating issuer as account.
+  const nameIssuer = issuer.replace(/:/g, ' ').replace(/\s+/g, ' ').trim() || 'Account';
+  return {
+    secretBytes,
+    secret: normalizeBase32(encodeBase32(secretBytes)),
+    name: account ? `${nameIssuer}:${account}` : `${nameIssuer}:`,
+    issuer,
+    account,
+    algorithm,
+    digits,
+    otpType: isHotp ? 1 : 2,
+    counter: Number.isFinite(counter) && counter >= 0 ? Math.floor(counter) : null
+  };
+}
+
+function encodeOtpParameters(normalized) {
+  const encoder = new TextEncoder();
+  const parts = [
+    encodeProtobufLengthDelimited(1, normalized.secretBytes),
+    encodeProtobufLengthDelimited(2, encoder.encode(normalized.name)),
+    encodeProtobufLengthDelimited(3, encoder.encode(normalized.issuer)),
+    encodeProtobufVarintField(4, normalized.algorithm === 'SHA256' ? 2 : normalized.algorithm === 'SHA512' ? 3 : 1),
+    encodeProtobufVarintField(5, normalized.digits === 8 ? 2 : 1),
+    encodeProtobufVarintField(6, normalized.otpType)
+  ];
+  if (normalized.otpType === 1 && normalized.counter !== null) {
+    parts.push(encodeProtobufVarintField(7, normalized.counter));
+  }
+  return concatBytes(parts);
+}
+
+function buildMigrationUriFromNormalized(normalizedList, options = {}) {
+  const versionRaw = pickMigrationOption(options, 'version', 'version');
+  const version = versionRaw === undefined || versionRaw === null ? 1 : Math.floor(Number(versionRaw));
+  if (!Number.isFinite(version) || version < 0) throw new Error('TOTP_INVALID_SECRET');
+  const batchIndexRaw = pickMigrationOption(options, 'batchIndex', 'batch_index');
+  const batchSizeRaw = pickMigrationOption(options, 'batchSize', 'batch_size');
+  const batchIndex = batchIndexRaw === undefined || batchIndexRaw === null ? 0 : Math.floor(Number(batchIndexRaw));
+  const batchSize = batchSizeRaw === undefined || batchSizeRaw === null
+    ? batchIndex + 1
+    : Math.floor(Number(batchSizeRaw));
+  if (!Number.isFinite(batchIndex) || batchIndex < 0 || !Number.isFinite(batchSize) || batchSize < 1) {
+    throw new Error('TOTP_INVALID_SECRET');
+  }
+  const batchIdRaw = pickMigrationOption(options, 'batchId', 'batch_id');
+  const parts = normalizedList.map(normalized => encodeProtobufLengthDelimited(1, encodeOtpParameters(normalized)));
+  parts.push(encodeProtobufVarintField(2, version));
+  parts.push(encodeProtobufVarintField(3, batchSize));
+  parts.push(encodeProtobufVarintField(4, batchIndex));
+  if (batchIdRaw !== undefined && batchIdRaw !== null) {
+    parts.push(encodeProtobufVarintField(5, normalizeMigrationBatchId(options)));
+  }
+  const payloadBytes = concatBytes(parts);
+  return `otpauth-migration://offline?data=${encodeURIComponent(toBase64(payloadBytes))}`;
+}
+
+export const OTPAUTH_MIGRATION_MAX_QR_URI_LENGTH = 400;
+
+export function buildOtpAuthMigrationUri(entries, options = {}) {
+  const list = Array.isArray(entries) ? entries : entries ? [entries] : [];
+  if (!list.length) throw new Error('TOTP_EMPTY_VAULT');
+  return buildMigrationUriFromNormalized(list.map(normalizeForMigration), options);
+}
+
+export const encodeOtpAuthMigrationUri = buildOtpAuthMigrationUri;
+
+export function buildOtpAuthMigrationBatchUris(entries, options = {}) {
+  const list = Array.isArray(entries) ? entries : entries ? [entries] : [];
+  if (!list.length) throw new Error('TOTP_EMPTY_VAULT');
+  const normalizedList = list.map(normalizeForMigration);
+
+  const maxEntriesRaw = options.maxEntriesPerBatch ?? options.entriesPerBatch ?? options.maxPerBatch ?? 10;
+  const maxEntriesPerBatch = Math.max(1, Math.floor(Number(maxEntriesRaw)) || 10);
+  const maxUriLengthRaw = options.maxUriLength ?? options.maxLength ?? OTPAUTH_MIGRATION_MAX_QR_URI_LENGTH;
+  const maxUriLength = maxUriLengthRaw === null || maxUriLengthRaw === undefined
+    ? OTPAUTH_MIGRATION_MAX_QR_URI_LENGTH
+    : Number(maxUriLengthRaw);
+
+  const batchId = normalizeMigrationBatchId(options);
+
+  const groups = [];
+  let current = [];
+  for (const normalized of normalizedList) {
+    const candidate = [...current, normalized];
+    const fitsCount = candidate.length <= maxEntriesPerBatch;
+    let fitsLength = true;
+    if (current.length && Number.isFinite(maxUriLength)) {
+      const provisional = buildMigrationUriFromNormalized(candidate, {
+        batchSize: groups.length + 1,
+        batchIndex: groups.length,
+        batchId
+      });
+      fitsLength = provisional.length <= maxUriLength;
+    }
+    if (current.length && (!fitsCount || !fitsLength)) {
+      groups.push(current);
+      current = [normalized];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) groups.push(current);
+
+  const batchSize = groups.length;
+  return groups.map((group, batchIndex) => ({
+    uri: buildMigrationUriFromNormalized(group, { batchSize, batchIndex, batchId }),
+    batchIndex,
+    batchSize,
+    batchId,
+    count: group.length,
+    entries: group.map(normalized => ({
+      secret: normalized.secret,
+      issuer: normalized.issuer,
+      account: normalized.account,
+      algorithm: normalized.algorithm,
+      digits: normalized.digits
+    }))
+  }));
+}
+
+export const buildOtpAuthMigrationUris = buildOtpAuthMigrationBatchUris;
+export const encodeOtpAuthMigrationBatchUris = buildOtpAuthMigrationBatchUris;
+
+export function parseOtpAuthMigrationPayload(rawUri, fallback = {}) {
   let parsed;
   try { parsed = new URL(String(rawUri ?? '').trim()); } catch { throw new Error('TOTP_INVALID_SECRET'); }
   if (parsed.protocol.toLowerCase() !== 'otpauth-migration:') throw new Error('TOTP_UNSUPPORTED_URI');
@@ -255,9 +447,17 @@ export function parseOtpAuthMigrationUri(rawUri, fallback = {}) {
   const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
   const payloadBytes = fromBase64(padded);
   const entries = [];
+  let version = null;
+  let batchSize = null;
+  let batchIndex = null;
+  let batchId = null;
   const decoder = new TextDecoder();
 
   for (const field of readProtobufFields(payloadBytes)) {
+    if (field.fieldNum === 2 && field.wireType === 0) { version = field.value; continue; }
+    if (field.fieldNum === 3 && field.wireType === 0) { batchSize = field.value; continue; }
+    if (field.fieldNum === 4 && field.wireType === 0) { batchIndex = field.value; continue; }
+    if (field.fieldNum === 5 && field.wireType === 0) { batchId = field.value; continue; }
     if (field.fieldNum !== 1 || field.wireType !== 2) continue;
     let secretBytes = null;
     let name = '';
@@ -296,7 +496,11 @@ export function parseOtpAuthMigrationUri(rawUri, fallback = {}) {
   }
 
   if (!entries.length) throw new Error('TOTP_INVALID_SECRET');
-  return entries;
+  return { entries, version, batchSize, batchIndex, batchId };
+}
+
+export function parseOtpAuthMigrationUri(rawUri, fallback = {}) {
+  return parseOtpAuthMigrationPayload(rawUri, fallback).entries;
 }
 
 export function extractTotpFromScannedText(rawText, fallback = {}) {
@@ -1258,8 +1462,26 @@ export async function exportTotpAccountUri(id) {
   };
 }
 
-export async function exportTotpVault(format = 'txt') {
+export async function exportTotpMigrationUris(options = {}) {
+  // readVaultAndKey throws TOTP_LOCKED for a PIN vault without a session key,
+  // so secret-bearing migration URIs are never produced while locked.
   const { entries } = await readVaultAndKey();
+  if (!entries.length) throw new Error('TOTP_EMPTY_VAULT');
+  const batches = buildOtpAuthMigrationBatchUris(entries, options);
+  return {
+    count: entries.length,
+    batchSize: batches.length,
+    batchId: batches[0]?.batchId ?? null,
+    batches
+  };
+}
+
+export async function exportTotpVault(format = 'txt', options = {}) {
+  const { entries } = await readVaultAndKey();
+  if (format === 'migration' || format === 'otpauth-migration') {
+    if (!entries.length) throw new Error('TOTP_EMPTY_VAULT');
+    return buildOtpAuthMigrationBatchUris(entries, options).map(batch => batch.uri).join('\n');
+  }
   if (format === 'json') {
     return JSON.stringify({
       format: 'codesnap-totp',
@@ -1300,6 +1522,8 @@ export function describeTotpError(error) {
     TOTP_IMPORT_EMPTY: 'Не найдено ни одной 2FA-записи для импорта.',
     TOTP_IMPORT_ENCRYPTED_JSON: 'Этот JSON-файл зашифрован паролем Authenticator. Экспортируйте незашифрованную копию (.txt с otpauth:// или обычный JSON) и импортируйте её.',
     TOTP_PRO_LIMIT: 'В бесплатной версии доступно до 5 ключей 2FA. Активируйте ключ CodeSnap Pro (CS1-…) для безлимитного сейфа и массового импорта!',
+    TOTP_EMPTY_VAULT: 'В хранилище 2FA нет ключей для экспорта.',
+    QR_PAYLOAD_TOO_LONG: 'QR-код слишком длинный для локального генератора. Попробуйте экспортировать меньше ключей за раз.',
     CLOCK_CHECK_FAILED: 'Не удалось сверить точное время с сервером. Поправку можно ввести вручную.'
   };
   return map[error?.message] ?? 'Не удалось обработать 2FA-ключ локально.';

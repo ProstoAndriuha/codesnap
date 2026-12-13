@@ -29,6 +29,7 @@ import {
   importTotpPayload,
   exportTotpVault,
   exportTotpAccountUri,
+  exportTotpMigrationUris,
   getTotpClockState,
   setTotpTimeOffset,
   measureServerClockSkew,
@@ -735,6 +736,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
           });
         }
         if (command === 'export') return { status: 'ok', data: await exportTotpVault(payload.format || 'txt') };
+        if (command === 'export_migration') return { status: 'ok', ...await exportTotpMigrationUris(payload.options ?? {}) };
         if (command === 'export_uri') return { status: 'ok', ...await exportTotpAccountUri(payload.id) };
         if (command === 'set_time_offset') return { status: 'ok', clockState: await setTotpTimeOffset(payload.offsetSeconds) };
         if (command === 'check_clock_skew') return { status: 'ok', ...await measureServerClockSkew({ autoApply: Boolean(payload.autoApply) }) };

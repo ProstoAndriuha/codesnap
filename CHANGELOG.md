@@ -3,6 +3,7 @@
 All notable changes to **CodeSnap** are documented in this file.
 
 ## [Unreleased]
+- **Batch `otpauth-migration://` QR export**: encode multiple stored 2FA accounts into Google Authenticator migration payloads, split into paginated scannable QR batches (`batch_size` / `batch_index` / `batch_id`) fitting the local offline QR generator, rendered only after explicit confirmation in an unlocked vault.
 
 ## [1.5.0] - 2026-12-12
 

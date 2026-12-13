@@ -130,7 +130,53 @@ export declare function extractAccountEmail(rawAccount: string, rawIssuer?: stri
 export declare function normalizeBase32(raw: string): string;
 export declare function decodeBase32(raw: string): Uint8Array;
 export declare function encodeBase32(bytes: Uint8Array): string;
+export interface OtpAuthMigrationPayload {
+  entries: TotpEntry[];
+  version: number | null;
+  batchSize: number | null;
+  batchIndex: number | null;
+  batchId: number | null;
+}
+
+export interface OtpAuthMigrationBatchOptions {
+  batchSize?: number;
+  batch_size?: number;
+  batchIndex?: number;
+  batch_index?: number;
+  batchId?: number;
+  batch_id?: number;
+  version?: number;
+  maxEntriesPerBatch?: number;
+  entriesPerBatch?: number;
+  maxUriLength?: number;
+  maxLength?: number;
+}
+
+export interface OtpAuthMigrationBatch {
+  uri: string;
+  batchIndex: number;
+  batchSize: number;
+  batchId: number;
+  count: number;
+  entries: TotpEntry[];
+}
+
+export declare const OTPAUTH_MIGRATION_MAX_QR_URI_LENGTH: number;
 export declare function parseOtpAuthMigrationUri(rawUri: string, fallback?: Record<string, unknown>): TotpEntry[];
+export declare function parseOtpAuthMigrationPayload(rawUri: string, fallback?: Record<string, unknown>): OtpAuthMigrationPayload;
+export declare function buildOtpAuthMigrationUri(entries: TotpEntry | TotpEntry[], options?: OtpAuthMigrationBatchOptions): string;
+export declare function encodeOtpAuthMigrationUri(entries: TotpEntry | TotpEntry[], options?: OtpAuthMigrationBatchOptions): string;
+export declare function buildOtpAuthMigrationBatchUris(entries: TotpEntry[], options?: OtpAuthMigrationBatchOptions): OtpAuthMigrationBatch[];
+export declare function buildOtpAuthMigrationUris(entries: TotpEntry[], options?: OtpAuthMigrationBatchOptions): OtpAuthMigrationBatch[];
+export declare function encodeOtpAuthMigrationBatchUris(entries: TotpEntry[], options?: OtpAuthMigrationBatchOptions): OtpAuthMigrationBatch[];
+export interface QrMatrix {
+  version: number;
+  size: number;
+  modules: boolean[][];
+}
+export declare function encodeQrMatrix(text: string): QrMatrix;
+export declare function renderQrSvgString(text: string, options?: { margin?: number; darkColor?: string; lightColor?: string }): string;
+export declare function createQrSvgElement(doc: Document, text: string, options?: { margin?: number; darkColor?: string; lightColor?: string; className?: string }): SVGElement;
 export declare function extractTotpFromScannedText(rawText: string, fallback?: Record<string, unknown>): TotpEntry | TotpEntry[] | null;
 export declare function parseTotpInput(rawInput: string, fallback?: Record<string, unknown>): TotpEntry;
 export declare function generateTotpCode(entryOrSecret: string | TotpEntry, now?: number): Promise<TotpCodeResult>;
