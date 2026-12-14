@@ -259,3 +259,96 @@ export async function getGmailProfile(token) {
   if (!profile.emailAddress || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(profile.emailAddress)) throw new Error('GMAIL_UNAVAILABLE');
   return profile.emailAddress.toLowerCase();
 }
+
+// Latest Gmail historyId per account, persisted in chrome.storage.session so an
+// incremental cursor survives service-worker restarts within the browser
+// session but is dropped (and safely re-seeded) on a fresh browser session.
+export const GMAIL_HISTORY_IDS_KEY = 'gmailHistoryIds';
+
+let historyIdsWriteQueue = Promise.resolve();
+
+function validHistoryId(value) {
+  const id = String(value ?? '');
+  return /^\d+$/.test(id) ? id : null;
+}
+
+async function readStoredHistoryIds() {
+  try {
+    const stored = await globalThis.chrome?.storage?.session?.get?.(GMAIL_HISTORY_IDS_KEY);
+    const raw = stored?.[GMAIL_HISTORY_IDS_KEY];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(
+      Object.entries(raw)
+        .map(([email, id]) => [email, validHistoryId(id)])
+        .filter(([email, id]) => email && id)
+    );
+  } catch {
+    return {};
+  }
+}
+
+// Serialize read-modify-write cycles so parallel per-account polls cannot
+// clobber each other's cursor when writing the shared storage.session map.
+function updateStoredHistoryIds(mutate) {
+  const task = historyIdsWriteQueue.then(async () => {
+    const next = mutate({ ...(await readStoredHistoryIds()) });
+    try {
+      await globalThis.chrome?.storage?.session?.set?.({ [GMAIL_HISTORY_IDS_KEY]: next });
+    } catch { /* Persistence is best-effort; the next poll simply re-seeds. */ }
+    return next;
+  });
+  historyIdsWriteQueue = task.catch(() => {});
+  return task;
+}
+
+export async function getStoredGmailHistoryId(email) {
+  if (!email) return null;
+  return (await readStoredHistoryIds())[email] ?? null;
+}
+
+export async function setStoredGmailHistoryId(email, historyId) {
+  const id = validHistoryId(historyId);
+  if (!email || !id) return null;
+  await updateStoredHistoryIds(current => ({ ...current, [email]: id }));
+  return id;
+}
+
+export async function clearStoredGmailHistoryId(email) {
+  if (!email) return;
+  await updateStoredHistoryIds(current => {
+    delete current[email];
+    return current;
+  });
+}
+
+// Poll one account: use history.list deltas when a stored cursor is available,
+// otherwise (fresh session, or Gmail answered 404 for an expired cursor) fall
+// back to the existing messages.list search and re-seed the cursor. Seeding
+// happens before the list call so messages arriving during it are still
+// covered by the next delta (seenIds dedupes the overlap). 429/403 handling
+// stays inside apiFetch and propagates unchanged, without clearing the cursor.
+export async function syncGmailMessages(token, email, { seenIds = [], maxAgeSeconds = CODE_MAX_AGE_SECONDS, broad = false, incremental = true } = {}) {
+  if (incremental && !broad && email) {
+    const storedId = await getStoredGmailHistoryId(email);
+    if (storedId) {
+      try {
+        const update = await findHistoryMessages(token, storedId, seenIds);
+        await setStoredGmailHistoryId(email, update.historyId);
+        return { messages: update.messages, historyId: update.historyId, historyReset: false, source: 'history' };
+      } catch (error) {
+        if (error.message !== 'HISTORY_EXPIRED') throw error;
+        await clearStoredGmailHistoryId(email);
+      }
+    }
+    const historyReset = Boolean(storedId);
+    let seededId = null;
+    try {
+      seededId = await getGmailHistoryId(token);
+      await setStoredGmailHistoryId(email, seededId);
+    } catch { /* Ordinary recent-mail search remains available. */ }
+    const messages = await findMessages(token, null, seenIds, maxAgeSeconds, broad);
+    return { messages, historyId: seededId, historyReset, source: 'messages' };
+  }
+  const messages = await findMessages(token, null, seenIds, maxAgeSeconds, broad);
+  return { messages, historyId: email ? await getStoredGmailHistoryId(email) : null, historyReset: false, source: 'messages' };
+}

@@ -173,6 +173,60 @@ test('automatic watch finds a provider code when Chrome hides the tab URL; popup
   }
 });
 
+test('automatic Gmail polling persists historyId in storage.session across tab sessions', async () => {
+  const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch, setInterval: globalThis.setInterval };
+  let listener;
+  const calls = [];
+  const sessionStore = {};
+  const stored = { senders: {}, learnedSenders: {}, primaryEmail: 'primary@example.com', accountSelections: {} };
+  globalThis.setInterval = () => 1;
+  globalThis.chrome = {
+    storage: {
+      local: { get: async () => stored, set: async value => Object.assign(stored, value) },
+      session: {
+        get: async key => typeof key === 'string' ? (key in sessionStore ? { [key]: sessionStore[key] } : {}) : { ...sessionStore },
+        set: async value => Object.assign(sessionStore, value)
+      }
+    },
+    identity: { getAuthToken: async () => ({ token: 'test-token' }), removeCachedAuthToken: async () => {} },
+    tabs: {
+      get: async () => ({}),
+      sendMessage: async (_tabId, request) => request.type === 'FIELD_STATUS' ? { origin: 'https://www.alphax.com', fieldId: 'email-code', detected: true } : { status: 'inserted' },
+      onRemoved: { addListener() {} }, onUpdated: { addListener() {} }
+    },
+    runtime: { onMessage: { addListener(fn) { listener = fn; } } }
+  };
+  globalThis.fetch = async url => {
+    const parsed = new URL(url);
+    calls.push({ pathname: parsed.pathname, startHistoryId: parsed.searchParams.get('startHistoryId'), q: parsed.searchParams.get('q') });
+    if (parsed.pathname.endsWith('/profile')) return { ok: true, status: 200, json: async () => ({ historyId: '100' }) };
+    if (parsed.pathname.endsWith('/history')) return { ok: true, status: 200, json: async () => ({ historyId: '101', history: [{ messagesAdded: [{ message: { id: 'history-mail' } }] }] }) };
+    if (parsed.pathname.endsWith('/messages')) return { ok: true, status: 200, json: async () => ({ messages: [] }) };
+    return { ok: true, status: 200, json: async () => ({ id: 'history-mail', internalDate: String(Date.now() - 1000), payload: { headers: [{ name: 'From', value: 'no-reply@mail.privy.io' }, { name: 'Subject', value: 'Your login code for AlphaX' }], mimeType: 'text/plain', body: { data: Buffer.from('AlphaX. Log in to AlphaX. Your code is 483921. This code expires in 10 minutes.').toString('base64url') } } }) };
+  };
+  try {
+    await importBackground(`../src/background.js?history-persist=${Math.random()}`);
+    const searchTab = tabId => new Promise(resolve => listener(
+      { type: 'SEARCH_INLINE', origin: 'https://www.alphax.com', fieldId: 'email-code', automatic: true, channel: 'email' },
+      { tab: { id: tabId }, url: 'https://www.alphax.com/en-us/login' },
+      resolve
+    ));
+    const first = await searchTab(3);
+    assert.equal(first.status, 'none');
+    assert.deepEqual(sessionStore.gmailHistoryIds, { 'primary@example.com': '100' });
+    assert.equal(calls.some(call => call.pathname.endsWith('/history')), false);
+
+    const marker = calls.length;
+    const second = await searchTab(4);
+    assert.equal(second.code, '483921');
+    const pollCalls = calls.slice(marker);
+    assert.deepEqual(pollCalls.filter(call => call.pathname.endsWith('/history')).map(call => call.startHistoryId), ['100']);
+    assert.equal(pollCalls.some(call => call.q !== null), false);
+    assert.equal(pollCalls.some(call => call.pathname.endsWith('/profile')), false);
+    assert.deepEqual(sessionStore.gmailHistoryIds, { 'primary@example.com': '101' });
+  } finally { globalThis.chrome = prior.chrome; globalThis.fetch = prior.fetch; globalThis.setInterval = prior.setInterval; }
+});
+
 test('automatic watch falls back to recent mail for an unknown site and generic login subject', async () => {
   const prior = { chrome: globalThis.chrome, fetch: globalThis.fetch, setInterval: globalThis.setInterval };
   let listener;

@@ -1,5 +1,5 @@
 import { siteForOrigin, trustedOrigin, normalizeSender, rankCandidates, candidateIsFresh, siteIdentity, subjectMatches, SEARCH_WINDOW_SECONDS, checkPhishingRisk } from './core.js';
-import { findMessages, findHistoryMessages, getGmailHistoryId, getGmailCooldown, describeGmailCooldown } from './gmail.js';
+import { syncGmailMessages, getGmailCooldown, describeGmailCooldown } from './gmail.js';
 import { SessionStore } from './sessions.js';
 import { getAccessTokens, forgetAdditional } from './auth.js';
 import {
@@ -227,25 +227,20 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
       const results = await Promise.allSettled(accounts.map(async account => {
         try {
           session.historyIds ??= {};
-          let messages;
-          if (automatic && !broad && session.historyIds[account.email]) {
-            try {
-              const update = await findHistoryMessages(account.token, session.historyIds[account.email], session.seen[account.email] ?? []);
-              messages = update.messages;
-              session.historyIds[account.email] = update.historyId;
-            } catch (error) {
-              if (error.message !== 'HISTORY_EXPIRED') throw error;
-              delete session.historyIds[account.email];
-              session.historyReset = true;
-            }
-          }
-          if (!messages) {
-            if (automatic && !broad && !session.historyIds[account.email]) {
-              try { session.historyIds[account.email] = await getGmailHistoryId(account.token); }
-              catch { /* Ordinary recent-mail search remains available. */ }
-            }
-            messages = await findMessages(account.token, null, session.seen[account.email] ?? [], SEARCH_WINDOW_SECONDS, broad);
-          }
+          // Incremental polling uses the per-account historyId persisted in
+          // chrome.storage.session (see syncGmailMessages); session.historyIds
+          // only mirrors the result so the broad-fallback check below can tell
+          // whether any cursor is seeded for this search.
+          const synced = await syncGmailMessages(account.token, account.email, {
+            seenIds: session.seen[account.email] ?? [],
+            maxAgeSeconds: SEARCH_WINDOW_SECONDS,
+            broad,
+            incremental: automatic && !broad
+          });
+          if (synced.historyReset) session.historyReset = true;
+          if (synced.historyId) session.historyIds[account.email] = synced.historyId;
+          else delete session.historyIds[account.email];
+          const messages = synced.messages;
           session.seen[account.email] = [...new Set([...(session.seen[account.email] ?? []), ...messages.map(message => message.id)])].slice(-80);
           return messages.map(message => ({ ...message, accountEmail: account.email }));
         } catch (error) {
