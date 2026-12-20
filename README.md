@@ -1,9 +1,33 @@
-# CodeSnap — email verification codes, activation links & local 2FA
+<div align="center">
 
+<img src="docs/assets/icon-128.png" alt="CodeSnap" width="76" height="76">
+
+# CodeSnap
+
+**Email verification codes, activation links & local 2FA — right beside the field.**
+**100% local in your browser. Zero servers. Zero AI. Zero stored mail passwords.**
+
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/akglkflefbkdmfebpkicebgkapmgmnob?label=Chrome%20Web%20Store&color=4285f4)](https://chromewebstore.google.com/detail/codesnap-%E2%80%93-email-codes-ac/akglkflefbkdmfebpkicebgkapmgmnob)
+[![Chrome Users](https://img.shields.io/chrome-web-store/users/akglkflefbkdmfebpkicebgkapmgmnob?label=users&color=34a853)](https://chromewebstore.google.com/detail/codesnap-%E2%80%93-email-codes-ac/akglkflefbkdmfebpkicebgkapmgmnob)
+[![Chrome Rating](https://img.shields.io/chrome-web-store/rating/akglkflefbkdmfebpkicebgkapmgmnob?label=rating&color=fbbc05)](https://chromewebstore.google.com/detail/codesnap-%E2%80%93-email-codes-ac/akglkflefbkdmfebpkicebgkapmgmnob/reviews)
+[![Firefox MV3 + Android](https://img.shields.io/badge/Firefox-Desktop%20140%2B%20%7C%20Android%20142%2B-ff7139)](https://github.com/ProstoAndriuha/codesnap/releases/latest)
+[![Zero Servers](https://img.shields.io/badge/backend-zero%20servers-187453)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Good First Issues](https://img.shields.io/github/issues/ProstoAndriuha/codesnap/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/ProstoAndriuha/codesnap/labels/good%20first%20issue)
-[![Firefox Add-ons](https://img.shields.io/github/issues/ProstoAndriuha/codesnap/firefox?label=firefox%20mv3&color=ff7139)](https://github.com/ProstoAndriuha/codesnap/labels/firefox)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+**[Install on Chrome Web Store](https://chromewebstore.google.com/detail/codesnap-%E2%80%93-email-codes-ac/akglkflefbkdmfebpkicebgkapmgmnob)** ·
+**[Download for Firefox (Desktop & Android)](https://github.com/ProstoAndriuha/codesnap/releases/latest)** ·
+[Website](https://codesnap.fundingbotsecret.pp.ua/) ·
+[Privacy](https://codesnap.fundingbotsecret.pp.ua/privacy.html) ·
+[Changelog](CHANGELOG.md) ·
+[Releases](https://github.com/ProstoAndriuha/codesnap/releases)
+
+<br>
+
+<img src="docs/assets/codesnap-demo-1.4.1.png" alt="CodeSnap showing an email verification code and one-click fill button beside an OTP input" width="820">
+
+</div>
 
 Manifest V3 browser extension (**Chrome, Edge, Brave, Firefox Desktop 140+ & Firefox for Android 142+**) and zero-dependency Node.js library/CLI (**`codesnap-otp`**): find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally**. Never submits website forms or opens links without your click.
 
@@ -96,8 +120,8 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 
 ## Install / Update (Browser Extension)
 
-- **Chrome / Edge / Brave (Chromium 137+):** upload `CodeSnap-ChromeWebStore.zip` to Chrome Web Store (key-stripped), or extract `CodeSnap-Chrome.zip` into a stable folder and load unpacked in `chrome://extensions` with Developer mode enabled. Updates replace files in that same folder; click Reload.
-- **Firefox Desktop (140+) & Firefox for Android (142+):** upload `CodeSnap-FirefoxAMO.zip` (with `CodeSnap-FirefoxAMO-Source.zip` if requested) to Firefox Add-ons (AMO), or run `npm run build:firefox` and load `dist-firefox/manifest.json` via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** (or `npx web-ext run -t firefox-android` for Android). See [CONTRIBUTING.md](CONTRIBUTING.md#testing-in-firefox) for Firefox OAuth redirect URI notes.
+- **Chrome / Edge / Brave (Chromium 137+):** install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/codesnap-%E2%80%93-email-codes-ac/akglkflefbkdmfebpkicebgkapmgmnob)**, or download `CodeSnap-Chrome.zip` from [GitHub Releases](https://github.com/ProstoAndriuha/codesnap/releases/latest) to load unpacked in `chrome://extensions`.
+- **Firefox Desktop (140+) & Firefox for Android (142+):** download `CodeSnap-FirefoxAMO.zip` from [GitHub Releases](https://github.com/ProstoAndriuha/codesnap/releases/latest) (AMO listing in review), or run `npm run build:firefox` and load `dist-firefox/manifest.json` via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** (or `npx web-ext run -t firefox-android` for Android). See [CONTRIBUTING.md](CONTRIBUTING.md#testing-in-firefox) for Firefox OAuth redirect URI notes.
 
 ## Shortcuts & Local Features
 
