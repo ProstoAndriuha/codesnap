@@ -15,6 +15,11 @@ export const LOCAL_MAIL_PROVIDERS = Object.freeze({
   gmail: { name: 'Gmail (вкладка)', webmailUrl: 'https://mail.google.com/', hosts: ['mail.google.com'] }
 });
 
+export const LOCAL_PROVIDER_HOST_ORIGINS = Object.freeze({
+  fastmail_jmap: ['https://api.fastmail.com/*', 'https://jmap.fastmail.com/*'],
+  outlook_pkce: ['https://graph.microsoft.com/*', 'https://login.microsoftonline.com/*']
+});
+
 const REGISTERED_TABS_KEY = 'registeredWebmailTabs';
 const registeredTabs = new Map();
 let registeredTabsHydrated = false;
@@ -64,14 +69,21 @@ export function registerWebmailTab({ tabId, frameId = 0, provider, accountEmail 
 }
 
 export function unregisterWebmailTab(tabId) {
-  let removed = false;
-  for (const [key, item] of registeredTabs) {
-    if (item.tabId === tabId) {
-      registeredTabs.delete(key);
-      removed = true;
+  const prune = () => {
+    let removed = false;
+    for (const [key, item] of registeredTabs) {
+      if (item.tabId === tabId) {
+        registeredTabs.delete(key);
+        removed = true;
+      }
     }
+    if (removed) void persistRegisteredTabs();
+  };
+  if (registeredTabsHydrated) {
+    prune();
+  } else {
+    void hydrateRegisteredTabs().then(prune);
   }
-  if (removed) void persistRegisteredTabs();
 }
 
 export async function isLocalWebmailEnabled() {
@@ -367,8 +379,18 @@ export async function scanLocalMail({ selected = 'all', excludeTabId = null, max
 }
 
 async function ensureHostPermission(origins) {
+  if (typeof chrome.permissions?.contains === 'function') {
+    try {
+      if (await chrome.permissions.contains({ origins })) return true;
+    } catch { /* Fall through to request when contains is unavailable. */ }
+  }
   if (typeof chrome.permissions?.request !== 'function') return true;
-  const granted = await chrome.permissions.request({ origins });
+  let granted = false;
+  try {
+    granted = Boolean(await chrome.permissions.request({ origins }));
+  } catch {
+    throw new Error('LOCAL_PERMISSION_DENIED');
+  }
   if (!granted) throw new Error('LOCAL_PERMISSION_DENIED');
   return true;
 }
@@ -385,7 +407,7 @@ export async function connectLocalProvider({ provider, apiToken = '', clientId =
   if (provider === 'fastmail_jmap') {
     const token = String(apiToken ?? '').trim();
     if (!token) throw new Error('LOCAL_API_CONFIG');
-    await ensureHostPermission(['https://api.fastmail.com/*', 'https://jmap.fastmail.com/*']);
+    await ensureHostPermission(LOCAL_PROVIDER_HOST_ORIGINS.fastmail_jmap);
     const res = await fetch('https://api.fastmail.com/jmap/session', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store'
@@ -407,7 +429,7 @@ export async function connectLocalProvider({ provider, apiToken = '', clientId =
     const cid = String(clientId ?? '').trim();
     if (!/^[0-9a-f-]{32,40}$/i.test(cid)) throw new Error('LOCAL_API_CONFIG');
     if (typeof chrome.identity?.launchWebAuthFlow !== 'function') throw new Error('LOCAL_API_UNAVAILABLE');
-    await ensureHostPermission(['https://graph.microsoft.com/*', 'https://login.microsoftonline.com/*']);
+    await ensureHostPermission(LOCAL_PROVIDER_HOST_ORIGINS.outlook_pkce);
     const redirect = chrome.identity.getRedirectURL('outlook');
     const state = crypto.randomUUID();
     const { verifier, challenge } = await generatePkce();
@@ -422,12 +444,23 @@ export async function connectLocalProvider({ provider, apiToken = '', clientId =
       code_challenge_method: 'S256',
       prompt: 'select_account'
     });
-    const callbackUrl = await chrome.identity.launchWebAuthFlow({
-      url: `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params}`,
-      interactive: true
+    const callbackUrl = await new Promise((resolve, reject) => {
+      try {
+        const maybePromise = chrome.identity.launchWebAuthFlow({
+          url: `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params}`,
+          interactive: true
+        }, url => {
+          const failure = chrome.runtime?.lastError;
+          if (failure) reject(new Error(failure.message || 'LOCAL_OAUTH_FAILED'));
+          else resolve(url);
+        });
+        if (maybePromise?.then) maybePromise.then(resolve, reject);
+      } catch (error) { reject(error); }
     });
+    if (!callbackUrl) throw new Error('LOCAL_OAUTH_FAILED');
     const parsed = new URL(callbackUrl);
-    if (`${parsed.origin}${parsed.pathname}` !== redirect || parsed.searchParams.get('state') !== state || !parsed.searchParams.get('code')) {
+    const expectedRedirect = new URL(redirect);
+    if (parsed.origin !== expectedRedirect.origin || parsed.pathname !== expectedRedirect.pathname || parsed.searchParams.get('state') !== state || !parsed.searchParams.get('code')) {
       throw new Error('LOCAL_OAUTH_FAILED');
     }
     const tokenRes = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {

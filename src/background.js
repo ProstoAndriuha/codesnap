@@ -48,7 +48,7 @@ import {
   signalsFromFieldStatus
 } from './smart-polling.js';
 
-const protectLocalStorage = chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+const protectLocalStorage = chrome.storage?.local?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }) ?? Promise.resolve();
 const contentSettingsKeys = [
   'autoWatch', 'detailedPopup', 'showWithdrawalDetails', 'totpTimeOffsetSeconds', 'totpEnabled',
   'totpSiteHints', 'mutedOrigins', 'phishingTrustedOrigins', 'customFieldSelectors', 'localWebmailEnabled'
@@ -103,6 +103,13 @@ const errors = {
 };
 
 function originOf(url) { try { return new URL(url).origin; } catch { return null; } }
+function isExtensionPageUrl(url, specificPath = null) {
+  if (!url) return false;
+  const expected = typeof chrome.runtime?.getURL === 'function'
+    ? chrome.runtime.getURL(specificPath ?? 'src/')
+    : `chrome-extension://${chrome.runtime?.id}/${specificPath ?? 'src/'}`;
+  return specificPath ? url === expected : url.startsWith(expected);
+}
 const sessionKey = (tabId, frameId = 0) => `${tabId}:${frameId}`;
 const isWebmailCandidate = item => item?.localSource === 'webmail';
 
@@ -245,8 +252,13 @@ async function search({ tabId, frameId = 0, origin, siteId, fieldId = null, dete
           return messages.map(message => ({ ...message, accountEmail: account.email }));
         } catch (error) {
           if (error.message === 'AUTH_EXPIRED') {
-            if (account.kind === 'primary') await chrome.identity.removeCachedAuthToken({ token: account.token });
-            else await forgetAdditional(account.email);
+            if (account.kind === 'primary') {
+              if (typeof chrome.identity?.removeCachedAuthToken === 'function') {
+                await chrome.identity.removeCachedAuthToken({ token: account.token });
+              }
+            } else {
+              await forgetAdditional(account.email);
+            }
           }
           throw error;
         }
@@ -774,6 +786,7 @@ async function selectCandidate({ tabId, frameId = 0, origin, sessionId, index })
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
   (async () => {
     await protectLocalStorage;
+    await sessions.hydrate();
     const pageOrigin = sender.tab?.id != null ? originOf(sender.url) : null;
     if (pageOrigin?.startsWith('https://')) {
       if (request.type === 'GET_WEBMAIL_ENABLED') {
@@ -801,7 +814,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return handleWebmailPush(request, sender);
     }
     if (request.type === 'LICENSE_ACTION') {
-      const isExtPage = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isExtPage = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       if (!isExtPage) return { status: 'untrusted', message: 'Invalid page.' };
       const payload = request.payload ?? {};
       const command = payload.command;
@@ -814,7 +827,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return { status: 'untrusted', message: 'Invalid request.' };
     }
     if (request.type === 'TOTP_ACTION') {
-      const isPopup = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isPopup = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       if (!isPopup) return { status: 'untrusted', message: 'Invalid page.' };
       const payload = request.payload ?? {};
       const command = payload.command;
@@ -934,7 +947,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       }
     }
     if (request.type === 'TRUST_PHISHING_ORIGIN') {
-      const isExtPage = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isExtPage = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       const fromMatchingTab = Boolean(sender.tab?.id && originOf(sender.url) === request.origin);
       if ((!isExtPage && !fromMatchingTab) || !request.origin?.startsWith('https://')) {
         return { status: 'untrusted', message: 'Invalid request.' };
@@ -945,7 +958,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return { status: 'ok', trustedOrigins: next };
     }
     if (request.type === 'START_QR_SNIPER') {
-      const isExtPage = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isExtPage = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       if (!isExtPage || !Number.isInteger(request.tabId)) return { status: 'untrusted', message: 'Invalid tab.' };
       const res = await chrome.tabs.sendMessage(request.tabId, { type: 'BEGIN_QR_SNIPER' }, { frameId: 0 }).catch(() => null);
       return res ?? { status: 'error', message: 'Обновите страницу (F5) и попробуйте снова.' };
@@ -1002,13 +1015,13 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return { status: 'ok', count: added.length };
     }
     if (request.type === 'START_FIELD_PICKER') {
-      const isExtPage = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isExtPage = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       if (!isExtPage || !Number.isInteger(request.tabId)) return { status: 'untrusted', message: 'Invalid tab.' };
       const res = await chrome.tabs.sendMessage(request.tabId, { type: 'BEGIN_FIELD_PICKER', defaultChannel: request.defaultChannel || 'email' }, { frameId: 0 }).catch(() => null);
       return res ?? { status: 'error', message: 'Обновите страницу (F5) и попробуйте снова.' };
     }
     if (request.type === 'CLEAR_CUSTOM_FIELD') {
-      const isExtPage = sender.url?.startsWith(`chrome-extension://${chrome.runtime?.id}/src/`) || (!sender.tab && !sender.url);
+      const isExtPage = isExtensionPageUrl(sender.url) || (!sender.tab && !sender.url);
       if (!isExtPage || !request.origin?.startsWith('https://')) return { status: 'untrusted', message: 'Invalid request.' };
       const { customFieldSelectors = {} } = await chrome.storage.local.get('customFieldSelectors');
       const next = { ...(customFieldSelectors ?? {}) };
@@ -1066,7 +1079,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return triggerQuickFill(targetTab, request.frameId ? { frameId: request.frameId } : null);
     }
     if (request.type === 'LOCAL_MAIL_ACTION') {
-      if (sender.url !== `chrome-extension://${chrome.runtime.id}/src/popup.html`) return { status: 'untrusted', message: 'Invalid page.' };
+      if (!isExtensionPageUrl(sender.url, 'src/popup.html')) return { status: 'untrusted', message: 'Invalid page.' };
       const command = request.payload?.command;
       if (command === 'list') return { status: 'ok', accounts: await listLocalMailAccounts() };
       if (command === 'connect') {
@@ -1078,7 +1091,7 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
       return { status: 'untrusted', message: 'Invalid request.' };
     }
     if (request.type === 'FOCUS_WEBMAIL') {
-      const fromPopup = sender.url === `chrome-extension://${chrome.runtime.id}/src/popup.html`;
+      const fromPopup = isExtensionPageUrl(sender.url, 'src/popup.html');
       const fromTab = Boolean(sender.tab?.id && originOf(sender.url) === request.origin);
       if (!fromPopup && !fromTab) return { status: 'untrusted', message: 'Invalid page.' };
       const accounts = await listLocalMailAccounts();
@@ -1146,8 +1159,38 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }).catch(() => {});
 });
 
+async function copyViaBackgroundDom(text) {
+  const value = String(text ?? '');
+  try {
+    if (globalThis.navigator?.clipboard?.writeText) {
+      await globalThis.navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* Fall through to textarea execCommand fallback. */ }
+  try {
+    const doc = globalThis.document;
+    if (!doc?.createElement || !doc?.body?.appendChild || typeof doc.execCommand !== 'function') return false;
+    const textarea = doc.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute?.('readonly', '');
+    if (textarea.style) {
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      textarea.style.pointerEvents = 'none';
+    }
+    doc.body.appendChild(textarea);
+    textarea.focus?.();
+    textarea.select?.();
+    const ok = Boolean(doc.execCommand('copy'));
+    textarea.remove?.();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 async function copyViaOffscreen(text) {
-  if (!chrome.offscreen?.createDocument) return false;
+  if (!chrome.offscreen?.createDocument) return copyViaBackgroundDom(text);
   const offscreenUrl = chrome.runtime.getURL('src/offscreen.html');
   try {
     const existing = await chrome.runtime.getContexts?.({
@@ -1166,6 +1209,12 @@ async function copyViaOffscreen(text) {
   } catch {
     return false;
   }
+}
+
+function setupSessionExpiryAlarm() {
+  try {
+    chrome.alarms?.create?.('codesnap-expire-sessions', { periodInMinutes: 1 });
+  } catch { /* Ignore if alarms API is unavailable. */ }
 }
 
 function setupContextMenus() {
@@ -1189,19 +1238,22 @@ function setupContextMenus() {
 
 chrome.runtime?.onInstalled?.addListener?.(() => {
   setupContextMenus();
+  setupSessionExpiryAlarm();
   void refreshTotpSiteHints().catch(() => {});
 });
 chrome.runtime?.onStartup?.addListener?.(() => {
   setupContextMenus();
+  setupSessionExpiryAlarm();
   void refreshTotpSiteHints().catch(() => {});
 });
 chrome.contextMenus?.onClicked?.addListener?.((info, tab) => {
   if (info?.menuItemId === 'codesnap-fill-code' && tab) {
-    void triggerQuickFill(tab, info);
+    void sessions.hydrate().then(() => triggerQuickFill(tab, info));
   }
 });
 chrome.commands?.onCommand?.addListener?.(async command => {
   if (command !== 'fill-verification-code') return;
+  await sessions.hydrate();
   const tabs = await chrome.tabs?.query?.({ active: true, lastFocusedWindow: true }).catch(() => []);
   const tab = tabs?.[0] ?? (await chrome.tabs?.query?.({ active: true, currentWindow: true }).catch(() => []))?.[0];
   // Alt+Shift+V is an instant wake-up: record the manual boost first so
@@ -1211,6 +1263,11 @@ chrome.commands?.onCommand?.addListener?.(async command => {
 });
 chrome.alarms?.onAlarm?.addListener?.(async alarm => {
   if (alarm?.name === 'codesnap-smart-poll') { await smartPollTick().catch(() => {}); return; }
+  if (alarm?.name === 'codesnap-expire-sessions') {
+    await sessions.hydrate();
+    sessions.expire();
+    return;
+  }
   if (alarm?.name !== 'codesnap-clear-clipboard') return;
   const { autoClearClipboard } = await chrome.storage.local.get('autoClearClipboard');
   if (autoClearClipboard === false) return;
@@ -1218,14 +1275,14 @@ chrome.alarms?.onAlarm?.addListener?.(async alarm => {
   await chrome.storage.session?.set?.({ clipboardClearActive: false });
 });
 
-chrome.tabs.onRemoved.addListener(tabId => {
-  sessions.deleteTab(tabId);
+chrome.tabs?.onRemoved?.addListener?.(tabId => {
+  void sessions.hydrate().then(() => sessions.deleteTab(tabId));
   unregisterWebmailTab(tabId);
   applyPollSignal(smartPolling, { kind: 'tab_closed', tabId }, Date.now());
 });
-chrome.tabs.onUpdated.addListener((tabId, changes) => {
+chrome.tabs?.onUpdated?.addListener?.((tabId, changes) => {
   if (changes.url) {
-    sessions.deleteTab(tabId);
+    void sessions.hydrate().then(() => sessions.deleteTab(tabId));
     // SPA/full navigations are how new verification screens appear;
     // an auth-like destination raises the tier even before its field
     // mounts (delayed inputs, magic-link pages).

@@ -7,7 +7,7 @@
 
 Manifest V3 browser extension (**Chrome, Edge, Brave & Firefox preview**) and zero-dependency Node.js library/CLI (**`codesnap-otp`**): find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally**. Never submits website forms or opens links without your click.
 
-Version 1.5.0. Zero backend servers, zero AI/LLM uploads, zero Python, zero helper ZIPs, zero stored mail passwords.
+Version 1.6.0. Zero backend servers, zero AI/LLM uploads, zero Python, zero helper ZIPs, zero stored mail passwords.
 
 - **Free & Pro (`Ed25519` offline license keys `CS1-...`)**: 12+ webmail providers (including **Gmail Web**) + up to 5 local 2FA keys + Multi-Cell Paste + Phishing Guard work free offline; **CodeSnap Pro** unlocks Direct Google / Gmail OAuth API, unlimited 2FA (>5) + bulk vault import, 1-click Dual Fill, and Withdraw Check (`$0` server cost — verified purely via `crypto.subtle.verify`).
 - **6 UI Languages with In-Popup Switcher**: English (`en`), Spanish (`es`), Japanese (`ja`), Korean (`ko`), Russian (`ru`), and Ukrainian (`uk`) — switch right inside the popup regardless of browser locale.

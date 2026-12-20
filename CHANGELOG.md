@@ -4,8 +4,19 @@ All notable changes to **CodeSnap** are documented in this file.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-20
+
 ### Added
-- **`otpAfter()` / `waitForVerification()` async helpers (`codesnap-otp`)**: poll a caller-supplied `fetchMessages()` for a verification code or activation link that arrived after the action started, with `timeoutMs`, `pollIntervalMs`, `AbortSignal` support and a `VerificationTimeoutError` on timeout ([#199](https://github.com/ProstoAndriuha/codesnap/issues/199)).
+- **Full Firefox MV3 & Firefox for Android support**: updated `scripts/build-firefox.js` to strip Chrome-only manifest keys (`minimum_chrome_version`, `key`, `oauth2`), omit `offscreen.*`, declare AMO `data_collection_permissions: { required: ["none"] }`, target Firefox Desktop `140.0+` and Firefox for Android `142.0+` (`gecko_android`), and add mobile responsive & touch-target CSS (`src/popup.css`, `src/content.js`).
+- **Cross-platform Chrome Web Store & Firefox AMO packagers**: added zero-dependency Node.js packagers (`scripts/package-webstore.js`, `scripts/package-chrome.js`, `scripts/package-firefox.js`, `scripts/zip-utils.js`) with `npm run release:webstore`, `npm run release:chrome`, `npm run release:firefox`, and `npm run release:all`, plus `web-ext lint` in CI and Firefox MV3 smoke tests (`scripts/browser-smoke-firefox.js`).
+- **Smart Polling & Gmail sync reliability**: added adaptive Smart Polling backoff (#198, PR #220), incremental Gmail sync via Gmail History API (#197, PR #219), and automatic cooldown on Gmail 403/429 rate-limit/quota responses (#196, PR #226).
+- **Library async helpers & IMAP**: added `otpAfter()` / `waitForVerification()` async polling helpers with `AbortSignal` and `VerificationTimeoutError` (#199, PR #227) and zero-dependency `node:tls` IMAP mailbox helper (`lib/imap.js`, #169, PR #175).
+- **2FA imports & UI language switcher**: added andOTP, Stratum, and Proton Authenticator JSON export import (#210, PR #213); added manual UI language selector across all 6 locales (`en`, `ru`, `uk`, `es`, `ja`, `ko`) plus Auto fallback (#178, PR #180).
+- **Ecosystem presets, security & docs**: added Cursor and Auth0/Okta domain matching presets (PR #173), strict locale key rejection in tests (#165, PR #211), RepoGuard security workflow with SHA-pinned GitHub Actions, `CODE_OF_CONDUCT.md`, `GOVERNANCE.md`, `.github/FUNDING.yml`, and Firefox Desktop/Android build, OAuth redirect URI, and store packaging guides (PR #212).
+
+### Fixed
+- **Firefox MV3 compatibility**: added background-page DOM clipboard fallback for `COPY_CLIPBOARD` and 45s auto-clear without `chrome.offscreen` (#121); persisted `SessionStore` and `webmailTabs` across MV3 Event Page suspension via `chrome.storage.session` and `chrome.alarms` (#122); guarded Chrome-only `chrome.identity.getAuthToken`/`removeCachedAuthToken` and `chrome.storage.local.setAccessLevel` with browser-neutral auth error messages (#123); requested optional host permissions in the foreground popup submit handler before messaging background (#124); fixed extension sender URL checks to support `moz-extension://` alongside `chrome-extension://`.
+- **Activation link detection**: ignored documentation link prompts in `src/fields.js` (#177, PR #179).
 
 ## [1.5.0] - 2026-12-12
 

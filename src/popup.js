@@ -1,6 +1,6 @@
 import { siteForOrigin, SITES, candidateIsFresh } from './core.js';
 import { listAccounts, connectPrimary, connectAdditional, forgetAdditional, describeAuthError } from './auth.js';
-import { LOCAL_MAIL_PROVIDERS } from './local-mail.js';
+import { LOCAL_MAIL_PROVIDERS, LOCAL_PROVIDER_HOST_ORIGINS } from './local-mail.js';
 
 const $ = id => document.getElementById(id);
 
@@ -996,15 +996,29 @@ $('localApiForm').addEventListener('submit', async event => {
   const provider = $('provider').value;
   try {
     let payload;
+    let origins = null;
     if (provider === 'fastmail') {
       const apiToken = $('fastmailToken').value.trim();
       $('fastmailToken').value = '';
       payload = { command: 'connect', provider: 'fastmail_jmap', apiToken };
+      origins = typeof LOCAL_PROVIDER_HOST_ORIGINS !== 'undefined'
+        ? LOCAL_PROVIDER_HOST_ORIGINS.fastmail_jmap
+        : ['https://api.fastmail.com/*', 'https://jmap.fastmail.com/*'];
     } else if (provider === 'outlook') {
       const clientId = $('outlookClientId').value.trim();
       payload = { command: 'connect', provider: 'outlook_pkce', clientId };
+      origins = typeof LOCAL_PROVIDER_HOST_ORIGINS !== 'undefined'
+        ? LOCAL_PROVIDER_HOST_ORIGINS.outlook_pkce
+        : ['https://graph.microsoft.com/*', 'https://login.microsoftonline.com/*'];
     }
     if (payload) {
+      if (origins && typeof chrome.permissions?.request === 'function') {
+        const granted = await chrome.permissions.request({ origins });
+        if (!granted) {
+          $('accounts').textContent = 'Разрешите доступ к API почты в окне браузера.';
+          return;
+        }
+      }
       const res = await manageLocalMail(payload);
       await refreshAccounts();
       $('accounts').textContent = `Подключено локально: ${res.account.email}`;

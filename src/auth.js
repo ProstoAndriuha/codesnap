@@ -11,7 +11,7 @@ export function describeAuthError(error, extensionId = chrome.runtime?.id ?? 'un
   let reason;
   if (/BROWSER_UNSUPPORTED/.test(message)) reason = 'This browser does not support the required Google sign-in API.';
   else if (/bad client|invalid.client|client.*not found|redirect.*mismatch|invalid.*redirect/i.test(message)) reason = 'Google OAuth client does not match this extension ID or redirect URL.';
-  else if (/not signed in|not logged in/i.test(message)) reason = 'Sign in to your Chrome profile before connecting Gmail.';
+  else if (/not signed in|not logged in/i.test(message)) reason = 'Sign in to your browser profile or use the Google account chooser before connecting Gmail.';
   else if (/cancel|closed|did not approve|user.*reject/i.test(message)) reason = 'Google sign-in was closed or cancelled.';
   else if (/access.denied|PERMISSION_DENIED|not authorized|not approved/i.test(message)) reason = 'Google denied Gmail access. Check the consent screen and account restrictions.';
   else if (/network|fetch|offline/i.test(message)) reason = 'Google could not be reached. Check the connection and try again.';
@@ -102,7 +102,7 @@ export async function forgetAdditional(email, revoke = false) {
 
 export async function getAccessTokens(selection = 'all') {
   const available = [];
-  if (selection === 'all' || selection === 'primary') {
+  if ((selection === 'all' || selection === 'primary') && typeof chrome.identity?.getAuthToken === 'function') {
     try {
       const result = await chrome.identity.getAuthToken({ interactive: false });
       const token = typeof result === 'string' ? result : result?.token;

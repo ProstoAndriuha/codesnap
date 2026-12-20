@@ -1055,7 +1055,7 @@
       chip = document.createElement('button');
       chip.type = 'button';
       chip.setAttribute('aria-label', 'Find verification code');
-      chip.style.cssText = 'position:fixed;z-index:2147483646;min-width:28px;min-height:27px;padding:4px 8px;border:1px solid rgba(113,130,181,.35);border-radius:999px;backdrop-filter:blur(12px);background:rgba(255,255,255,.88);color:#3449be;font:750 12px system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.8px;cursor:pointer;box-shadow:0 4px 18px #14245536;transition:opacity .18s,transform .18s,background .18s';
+      chip.style.cssText = 'position:fixed;z-index:2147483646;min-width:28px;min-height:27px;padding:4px 8px;border:1px solid rgba(113,130,181,.35);border-radius:999px;backdrop-filter:blur(12px);background:rgba(255,255,255,.88);color:#3449be;font:750 12px system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.8px;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 18px #14245536;transition:opacity .18s,transform .18s,background .18s';
       chip.textContent = '⚡';
       chip.title = 'Click to find code';
       chip.addEventListener('click', async event => {

@@ -1,6 +1,6 @@
 {
   "name": "codesnap-otp",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Zero-dependency contextual email OTP & activation link extractor, Phishing Guard, and RFC 6238 TOTP / 2FA migration parser (plus Chrome & Firefox MV3 browser extension).",
   "license": "MIT",
   "type": "module",
@@ -52,10 +52,13 @@
     "lint": "node scripts/lint.js",
     "test": "node scripts/test.js",
     "browser-smoke": "node scripts/browser-smoke.js",
+    "browser-smoke:firefox": "node scripts/browser-smoke-firefox.js",
     "build": "node scripts/build.js",
     "build:firefox": "node scripts/build-firefox.js",
-    "release:chrome": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-chrome.ps1",
-    "release:webstore": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-webstore.ps1"
+    "release:chrome": "npm run build && node scripts/package-chrome.js",
+    "release:webstore": "npm run build && node scripts/package-webstore.js",
+    "release:firefox": "npm run build:firefox && node scripts/package-firefox.js",
+    "release:all": "npm run release:webstore && npm run release:chrome && npm run release:firefox"
   },
   "engines": {
     "node": ">=20"

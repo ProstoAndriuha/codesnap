@@ -113,11 +113,37 @@ Manual check: `npm run build`, then `chrome://extensions` → **Developer mode**
    npm run build:firefox
    ```
 
-2. In Firefox, open `about:debugging#/runtime/this-firefox`.
+2. In Firefox Desktop (140+), open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on…** and select `dist-firefox/manifest.json`.
 
 After changing code, rebuild and click **Reload** on the CodeSnap card.
 Temporary add-ons are removed when Firefox restarts.
+
+### Firefox OAuth Redirect URIs
+
+- Firefox does not implement `chrome.identity.getAuthToken()`. CodeSnap automatically uses `chrome.identity.launchWebAuthFlow()` with `chrome.identity.getRedirectURL()`.
+- Firefox's redirect URL uses the `https://<uuid>.extensions.allizom.org/` domain (and `.../outlook` for Microsoft Outlook PKCE). When configuring custom Google or Microsoft OAuth clients for Firefox, register the exact URL returned by `chrome.identity.getRedirectURL()` as an authorized redirect URI.
+- Local webmail tab reading (Gmail, Outlook, Yandex, Yahoo, Proton, Mail.ru, iCloud, Fastmail, etc.) and the built-in 2FA Authenticator work 100% locally without any OAuth client setup.
+
+### Testing in Firefox for Android (142+)
+
+1. Build the Firefox bundle (`npm run build:firefox`).
+2. Enable USB debugging on Android and connect the device (`adb devices`).
+3. Run with `web-ext`:
+
+   ```bash
+   npx web-ext run -t firefox-android --adb-device <device-id> --source-dir dist-firefox
+   ```
+
+4. Desktop-only APIs (`contextMenus`, `commands` keyboard shortcuts, `windows.create` popouts) degrade gracefully on Android, and the popup/authenticator UI adapts for narrow touch viewports.
+
+### Packaging for Chrome Web Store & Firefox Add-ons (AMO)
+
+```bash
+npm run release:webstore   # Builds dist/ and ../CodeSnap-ChromeWebStore.zip (manifest key stripped)
+npm run release:chrome     # Builds dist/ and ../CodeSnap-Chrome.zip (with manifest key for sideloading)
+npm run release:firefox    # Builds dist-firefox/, validates AMO rules, and outputs ../CodeSnap-FirefoxAMO.zip + ../CodeSnap-FirefoxAMO-Source.zip
+```
 
 ---
 
