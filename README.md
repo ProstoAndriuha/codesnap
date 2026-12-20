@@ -5,7 +5,7 @@
 [![Firefox Add-ons](https://img.shields.io/github/issues/ProstoAndriuha/codesnap/firefox?label=firefox%20mv3&color=ff7139)](https://github.com/ProstoAndriuha/codesnap/labels/firefox)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Manifest V3 browser extension (**Chrome, Edge, Brave & Firefox preview**) and zero-dependency Node.js library/CLI (**`codesnap-otp`**): find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally**. Never submits website forms or opens links without your click.
+Manifest V3 browser extension (**Chrome, Edge, Brave, Firefox Desktop 140+ & Firefox for Android 142+**) and zero-dependency Node.js library/CLI (**`codesnap-otp`**): find recent email verification codes and confirmation/activation links across 12+ mail providers — plus built-in encrypted 2FA TOTP & 1-click Dual Fill — **100% locally**. Never submits website forms or opens links without your click.
 
 Version 1.6.0. Zero backend servers, zero AI/LLM uploads, zero Python, zero helper ZIPs, zero stored mail passwords.
 
@@ -96,8 +96,8 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 
 ## Install / Update (Browser Extension)
 
-- **Chrome / Edge / Brave (Chromium 137+):** extract `CodeSnap-Chrome.zip` into a stable folder and load unpacked in `chrome://extensions` with Developer mode enabled. Updates replace files in that same folder; click Reload.
-- **Firefox (MV3 preview):** run `npm run build:firefox`, then open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** → select `dist-firefox/manifest.json`. See open [`firefox`](https://github.com/ProstoAndriuha/codesnap/labels/firefox) issues for ongoing AMO release work.
+- **Chrome / Edge / Brave (Chromium 137+):** upload `CodeSnap-ChromeWebStore.zip` to Chrome Web Store (key-stripped), or extract `CodeSnap-Chrome.zip` into a stable folder and load unpacked in `chrome://extensions` with Developer mode enabled. Updates replace files in that same folder; click Reload.
+- **Firefox Desktop (140+) & Firefox for Android (142+):** upload `CodeSnap-FirefoxAMO.zip` (with `CodeSnap-FirefoxAMO-Source.zip` if requested) to Firefox Add-ons (AMO), or run `npm run build:firefox` and load `dist-firefox/manifest.json` via `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on** (or `npx web-ext run -t firefox-android` for Android). See [CONTRIBUTING.md](CONTRIBUTING.md#testing-in-firefox) for Firefox OAuth redirect URI notes.
 
 ## Shortcuts & Local Features
 
@@ -107,7 +107,11 @@ See [examples/playwright-mailpit.js](examples/playwright-mailpit.js) for a ready
 
 ## Development
 
-Node.js 20+: `npm ci`, `npm run lint`, `npm test`, `npm run build`, `npm run browser-smoke`, `npm run build:firefox`. `npm run release:chrome` builds `dist/`, updates `CodeSnap-Chrome`, and writes `CodeSnap-Chrome.zip`.
+Node.js 20+:
+- `npm ci`, `npm run lint`, `npm test`, `npx tsc --noEmit`
+- `npm run build` (Chrome `dist/`), `npm run build:firefox` (Firefox Desktop + Android `dist-firefox/`)
+- `npm run browser-smoke` (Chromium), `npm run browser-smoke:firefox` (Firefox MV3)
+- Cross-platform release packagers (Linux / macOS / Windows): `npm run release:webstore` (`CodeSnap-ChromeWebStore.zip`), `npm run release:chrome` (`CodeSnap-Chrome.zip`), `npm run release:firefox` (`CodeSnap-FirefoxAMO.zip` + `CodeSnap-FirefoxAMO-Source.zip`), or `npm run release:all` for all targets at once.
 
 ## Roadmap
 
@@ -132,17 +136,17 @@ Track progress and pick up tasks directly in GitHub Issues:
 
 ### Algorithms & Sync
 - [ ] **Track already-used codes (`usedCodes`) on resend** ([#195](https://github.com/ProstoAndriuha/codesnap/issues/195))
-- [ ] **Gmail HTTP `403` `rateLimit` / `quotaExceeded` cooldown backoff** ([#196](https://github.com/ProstoAndriuha/codesnap/issues/196))
-- [ ] **Incremental sync via Gmail History API (`historyId`)** ([#197](https://github.com/ProstoAndriuha/codesnap/issues/197))
-- [ ] **Reliable fail-open Smart Polling** ([#198](https://github.com/ProstoAndriuha/codesnap/issues/198))
+- [x] **Gmail HTTP `403` `rateLimit` / `quotaExceeded` cooldown backoff** ([#196](https://github.com/ProstoAndriuha/codesnap/issues/196), [#226](https://github.com/ProstoAndriuha/codesnap/pull/226))
+- [x] **Incremental sync via Gmail History API (`historyId`)** ([#197](https://github.com/ProstoAndriuha/codesnap/issues/197), [#219](https://github.com/ProstoAndriuha/codesnap/pull/219))
+- [x] **Reliable fail-open Smart Polling** ([#198](https://github.com/ProstoAndriuha/codesnap/issues/198), [#220](https://github.com/ProstoAndriuha/codesnap/pull/220))
 
 ### Firefox & Mobile
-- [ ] **Firefox MV3 release on AMO** ([`firefox` label](https://github.com/ProstoAndriuha/codesnap/labels/firefox), [#99](https://github.com/ProstoAndriuha/codesnap/issues/99), [#120](https://github.com/ProstoAndriuha/codesnap/issues/120)–[#126](https://github.com/ProstoAndriuha/codesnap/issues/126))
-- [ ] **Firefox for Android (`gecko_android`) support** ([#202](https://github.com/ProstoAndriuha/codesnap/issues/202))
+- [x] **Firefox MV3 release on AMO** ([`firefox` label](https://github.com/ProstoAndriuha/codesnap/labels/firefox), [#99](https://github.com/ProstoAndriuha/codesnap/issues/99), [#120](https://github.com/ProstoAndriuha/codesnap/issues/120)–[#126](https://github.com/ProstoAndriuha/codesnap/issues/126))
+- [x] **Firefox for Android (`gecko_android`) support** ([#202](https://github.com/ProstoAndriuha/codesnap/issues/202))
 
 ### `codesnap-otp` Library, CLI & Web Tools
 - [x] **Zero-dependency `node:tls` IMAP mailbox reader** (merged via [#175](https://github.com/ProstoAndriuha/codesnap/pull/175))
-- [ ] **`otpAfter()` / `waitForVerification()` async helper** ([#199](https://github.com/ProstoAndriuha/codesnap/issues/199))
+- [x] **`otpAfter()` / `waitForVerification()` async helper** ([#199](https://github.com/ProstoAndriuha/codesnap/issues/199), [#227](https://github.com/ProstoAndriuha/codesnap/pull/227))
 - [ ] **Zero-dependency Mailpit & MailHog REST adapters** ([#200](https://github.com/ProstoAndriuha/codesnap/issues/200))
 - [ ] **Ranked `codes[]` & `links[]` candidate arrays** ([#201](https://github.com/ProstoAndriuha/codesnap/issues/201))
 - [ ] **Reusable GitHub Action & Playwright fixture** ([#203](https://github.com/ProstoAndriuha/codesnap/issues/203))
