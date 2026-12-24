@@ -414,7 +414,6 @@ globalThis.VerificationFields = (() => {
     if (maskMatch) value += 2;
     if (findDecorativeSlotsContainer(input)) value += 3;
     if (input.type === 'password') value -= 2;
-    try { if (input === input.ownerDocument?.activeElement) value += 3; } catch {}
     return value;
   }
 
@@ -566,7 +565,13 @@ globalThis.VerificationFields = (() => {
     }
     const modal = usable.filter(candidate => candidate.anchor.closest?.('dialog[open],[role="dialog"],[aria-modal="true"]'));
     const list = modal.length ? modal : usable;
-    list.sort((a, b) => Number(Boolean(b.customPicked)) - Number(Boolean(a.customPicked)) || priority[b.channel] - priority[a.channel] || b.score - a.score);
+    const hasFocus = candidate => candidate.inputs.some(input => input === input.ownerDocument?.activeElement);
+    list.sort((a, b) =>
+      Number(Boolean(b.customPicked)) - Number(Boolean(a.customPicked)) ||
+      priority[b.channel] - priority[a.channel] ||
+      b.score - a.score ||
+      Number(hasFocus(b)) - Number(hasFocus(a))
+    );
     return list;
   }
 
