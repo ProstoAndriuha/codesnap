@@ -55,6 +55,55 @@ test('hidden, inert and unrelated fields cannot become code targets', () => {
   }
 });
 
+test('focusing an unrelated field near weak code text does not make it eligible', () => {
+  const dom = page('<label>Project code<input></label>');
+  const { document, VerificationFields } = dom.window;
+  const input = document.querySelector('input');
+  assert.equal(VerificationFields.detect(document), null);
+  input.focus();
+  assert.equal(document.activeElement, input);
+  assert.equal(VerificationFields.detectAll(document).length, 0);
+  assert.equal(VerificationFields.detect(document), null);
+  dom.window.close();
+});
+
+test('focus breaks ties between eligible fields without outranking a stronger match', () => {
+  const dom = page('<input autocomplete="one-time-code"><input autocomplete="one-time-code">');
+  const { document, VerificationFields } = dom.window;
+  const [first, second] = document.querySelectorAll('input');
+  assert.equal(VerificationFields.detect(document).inputs[0], first);
+  second.focus();
+  assert.equal(VerificationFields.detect(document).inputs[0], second);
+  first.maxLength = 6;
+  assert.equal(VerificationFields.detect(document).inputs[0], first);
+  dom.window.close();
+});
+
+test('a minimum-score tie stays ambiguous until one eligible field is focused', () => {
+  const dom = page('<label>Verification code<input></label>'.repeat(2));
+  const { document, VerificationFields } = dom.window;
+  const second = document.querySelectorAll('input')[1];
+  assert.equal(VerificationFields.detectAll(document).length, 2);
+  assert.equal(VerificationFields.detect(document), null);
+  second.focus();
+  assert.equal(VerificationFields.detect(document)?.inputs[0], second);
+  second.blur();
+  assert.equal(VerificationFields.detect(document), null);
+  dom.window.close();
+});
+
+test('the focused input breaks ties inside a shadow root', () => {
+  const dom = page('<div></div>');
+  const { document, VerificationFields } = dom.window;
+  const root = document.querySelector('div').attachShadow({ mode: 'open' });
+  root.innerHTML = '<input autocomplete="one-time-code">'.repeat(2);
+  const second = root.querySelectorAll('input')[1];
+  second.focus();
+  assert.equal(root.activeElement, second);
+  assert.equal(VerificationFields.detect(document)?.inputs[0], second);
+  dom.window.close();
+});
+
 test('low-confidence email candidate cannot mask an explicit authenticator field', () => {
   const dom = page('<input id="email"><label>Google Authenticator code<input id="totp" maxlength="6"></label>');
   assert.equal(dom.window.VerificationFields.detect(dom.window.document)?.inputs[0].id, 'totp');
