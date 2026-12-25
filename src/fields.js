@@ -414,7 +414,6 @@ globalThis.VerificationFields = (() => {
     if (maskMatch) value += 2;
     if (findDecorativeSlotsContainer(input)) value += 3;
     if (input.type === 'password') value -= 2;
-    try { if (input === input.ownerDocument?.activeElement) value += 3; } catch {}
     return value;
   }
 
@@ -523,6 +522,10 @@ globalThis.VerificationFields = (() => {
     return null;
   }
 
+  function hasFocus(candidate) {
+    return candidate.inputs.some(input => input === input.getRootNode().activeElement);
+  }
+
   function collectAllFields(root = document, options = {}) {
     const inputs = roots(root).flatMap(part => [...part.querySelectorAll('input, [contenteditable="true"], [contenteditable=""]')]).filter(visible);
     const candidates = [];
@@ -566,7 +569,12 @@ globalThis.VerificationFields = (() => {
     }
     const modal = usable.filter(candidate => candidate.anchor.closest?.('dialog[open],[role="dialog"],[aria-modal="true"]'));
     const list = modal.length ? modal : usable;
-    list.sort((a, b) => Number(Boolean(b.customPicked)) - Number(Boolean(a.customPicked)) || priority[b.channel] - priority[a.channel] || b.score - a.score);
+    list.sort((a, b) =>
+      Number(Boolean(b.customPicked)) - Number(Boolean(a.customPicked)) ||
+      priority[b.channel] - priority[a.channel] ||
+      b.score - a.score ||
+      Number(hasFocus(b)) - Number(hasFocus(a))
+    );
     return list;
   }
 
@@ -576,10 +584,10 @@ globalThis.VerificationFields = (() => {
   }
 
   function detect(root = document, options = {}) {
-    const candidates = detectAll(root, options);
-    if (!candidates.length || candidates[0].score < 4) return null;
-    if (candidates[0].score < 5 && candidates.length > 1 && candidates[1].score === candidates[0].score && candidates[1].channel === candidates[0].channel) return null;
-    return candidates[0];
+    const [first, second] = detectAll(root, options);
+    if (!first || first.score < 4) return null;
+    if (first.score < 5 && second?.score === first.score && second.channel === first.channel && !hasFocus(first)) return null;
+    return first;
   }
 
   function detect2FA(root = document, options = {}) {
