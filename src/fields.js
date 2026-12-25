@@ -385,10 +385,36 @@ globalThis.VerificationFields = (() => {
     return { channel: 'unknown', subchannel: 'generic', providerHint: null, confidence: 'low' };
   }
 
+  // Label or nearest text that names the field itself, e.g. "Promo code" or "CVV".
+  function namedAsExcluded(input) {
+    if (/one-time-code/i.test(input.autocomplete ?? '')) return false;
+    // A long label is a sentence ("... code to confirm the amount"), so OTP wording wins there.
+    const excludedLabel = text => EXCLUDED_ATTRS.test(text) && (text.length <= 40 || !WORDS.test(text));
+    // A number of its own means the text states a value ("Amount: 50 USD"), not a field name.
+    const excludedHint = text => EXCLUDED_ATTRS.test(text) && text.length <= 40 && !WORDS.test(text) && !/(?:^|[^\p{L}\d])\d/u.test(text);
+    const byIds = attr => (input.getAttribute?.(attr) ?? '').split(/\s+/).filter(Boolean)
+      .map(id => cleanNodeText(input.ownerDocument?.getElementById(id))).filter(Boolean);
+
+    const labels = [...[...(input.labels ?? [])].map(cleanNodeText), ...byIds('aria-labelledby')].filter(Boolean);
+    if (labels.some(excludedLabel)) return true;
+    if (WORDS.test(`${attributeText(input)} ${labels.join(' ')}`)) return false;
+    if (byIds('aria-describedby').some(excludedHint)) return true;
+    if (labels.length) return false;
+
+    for (let node = input, depth = 0; node && node.tagName !== 'BODY' && depth < 2; node = node.parentElement, depth++) {
+      for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+        if (hasVisibleEditable(prev)) return false;
+        const text = cleanNodeText(prev);
+        if (text) return prev.tagName === 'LABEL' ? excludedLabel(text) : excludedHint(text);
+      }
+    }
+    return false;
+  }
+
   function score(input) {
     if (!visible(input)) return -1;
     const attrs = attributeText(input);
-    if (EXCLUDED_ATTRS.test(attrs)) return -1;
+    if (EXCLUDED_ATTRS.test(attrs) || namedAsExcluded(input)) return -1;
     // Login forms mention a future OTP beside the email-address field.
     const identifier = expandTokens(`${input.name ?? ''} ${input.id ?? ''} ${input.getAttribute?.('aria-label') ?? ''}`);
     const maskMatch = CODE_MASK_PLACEHOLDER.test(String(input.placeholder ?? '').trim());
