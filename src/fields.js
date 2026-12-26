@@ -23,6 +23,7 @@ globalThis.VerificationFields = (() => {
   const allowedType = /^(?:text|tel|number|password|search)$/;
   const closedRoots = [];
   let visibilityCache = null;
+  let contextVisibilityCache = null;
 
   if (typeof Element !== 'undefined' && Element.prototype && !Element.prototype.__csPatched) {
     const origAttach = Element.prototype.attachShadow;
@@ -182,13 +183,22 @@ globalThis.VerificationFields = (() => {
   }
 
   function cleanNodeText(node) {
-    if (!node) return '';
+    // A referenced label can be inside an inactive tab, outside the subtree we walk.
+    if (!node?.textContent?.trim() || !elementShown(node.parentElement)) return '';
+    return visibleSubtreeText(node);
+  }
+
+  function visibleSubtreeText(node) {
     if (node.nodeType === 3) return node.textContent ?? '';
-    if (node.nodeType !== 1) return '';
-    if (node.matches?.('a, button, [role="button"]') && ALTERNATIVE.test(node.textContent ?? '')) return '';
+    if (node.nodeType !== 1 || !node.childNodes?.length || node.matches?.('script, style, noscript') || !nodeShown(node)) return '';
     let out = '';
-    for (const child of node.childNodes ?? []) out += ` ${cleanNodeText(child)}`;
-    return out.replace(/\s+/g, ' ').trim();
+    for (const child of node.childNodes ?? []) out += ` ${visibleSubtreeText(child)}`;
+    const text = out.replace(/\s+/g, ' ').trim();
+    if (ALTERNATIVE.test(text)) {
+      if (node.matches?.('a, button, [role="button"], small, [class*="hint" i], [class*="help" i], [class*="footer" i]')) return '';
+      if (node.matches?.('p') && text.includes('?')) return '';
+    }
+    return text;
   }
 
   function explicitLayerText(input) {
@@ -353,9 +363,10 @@ globalThis.VerificationFields = (() => {
     scoreLayer(layer1, 2, totals);
     scoreLayer(layer2, 1, totals);
 
-    const immediateBoxText = input.parentElement?.parentElement?.textContent ?? '';
-    if (RESEND.test(immediateBoxText) && !SMS.test(immediateBoxText) && !AUTH_STRONG.test(layer1)) {
-      totals.email += 3;
+    const immediateBox = input.parentElement?.parentElement;
+    if (!AUTH_STRONG.test(layer1) && RESEND.test(immediateBox?.textContent ?? '')) {
+      const text = cleanNodeText(immediateBox);
+      if (RESEND.test(text) && !SMS.test(text)) totals.email += 3;
     }
     if (totals.bareEmail && totals.auth === 0 && totals.sms === 0) {
       totals.email += 1.5;
@@ -606,7 +617,11 @@ globalThis.VerificationFields = (() => {
 
   function detectAll(root = document, options = {}) {
     visibilityCache = new WeakMap();
-    try { return collectAllFields(root, options); } finally { visibilityCache = null; }
+    contextVisibilityCache = new WeakMap();
+    try { return collectAllFields(root, options); } finally {
+      visibilityCache = null;
+      contextVisibilityCache = null;
+    }
   }
 
   function detect(root = document, options = {}) {
@@ -735,11 +750,18 @@ globalThis.VerificationFields = (() => {
   const LINK_PROMPT_IGNORED = 'blockquote, q, code, pre, nav, footer, script, style, noscript, [aria-hidden="true"]';
   const LINK_PROMPT_QUOTES = /"[^"]*"|“[^”]*”|«[^»]*»|‘[^’]*’/g;
 
+  function nodeShown(node) {
+    if (node.hidden || node.hasAttribute?.('inert') || node.getAttribute?.('aria-hidden') === 'true') return false;
+    if (contextVisibilityCache?.has(node)) return contextVisibilityCache.get(node);
+    const style = node.ownerDocument?.defaultView?.getComputedStyle?.(node);
+    const shown = style?.display !== 'none' && style?.visibility !== 'hidden' && style?.visibility !== 'collapse';
+    contextVisibilityCache?.set(node, shown);
+    return shown;
+  }
+
   function elementShown(el) {
     for (let node = el; node; node = node.parentElement || node.getRootNode?.().host) {
-      if (node.hidden || node.hasAttribute?.('inert') || node.getAttribute?.('aria-hidden') === 'true') return false;
-      const style = el.ownerDocument?.defaultView?.getComputedStyle(node);
-      if (style?.display === 'none' || style?.visibility === 'hidden' || style?.visibility === 'collapse') return false;
+      if (!nodeShown(node)) return false;
     }
     return true;
   }

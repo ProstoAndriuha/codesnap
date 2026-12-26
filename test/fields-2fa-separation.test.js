@@ -13,6 +13,47 @@ function setup(html, url = 'https://app.example.test/security', title = 'Securit
   return dom;
 }
 
+test('hidden tabs and non-content elements do not supply channel hints', () => {
+  for (const hidden of [
+    'hidden', 'inert', 'aria-hidden="true"', 'style="display:none"', 'style="visibility:hidden"'
+  ]) {
+    const dom = setup(`<form><div ${hidden}><span id="hint">Authenticator app</span></div>
+      <input aria-describedby="hint"></form>`);
+    const input = dom.window.document.querySelector('input');
+    assert.equal(dom.window.VerificationFields.classifyChannel(input).channel, 'unknown', hidden);
+    dom.window.close();
+  }
+  const dom = setup(`<form><script>Authenticator</script><style>/* SMS */</style>
+    <noscript>Check your email</noscript><div><input></div></form>`);
+  assert.equal(dom.window.VerificationFields.classifyChannel(dom.window.document.querySelector('input')).channel, 'unknown');
+  dom.window.close();
+});
+
+test('a resend prompt only counts while visible, even across scans of the same form', () => {
+  const dom = setup('<form><span hidden>Resend code</span><div><input autocomplete="one-time-code"></div></form>');
+  const { document, VerificationFields } = dom.window;
+  const channel = () => VerificationFields.detectAll(document)[0]?.channel;
+  assert.equal(channel(), 'unknown');
+  document.querySelector('span').hidden = false;
+  assert.equal(channel(), 'email');
+  document.querySelector('span').hidden = true;
+  assert.equal(channel(), 'unknown');
+  dom.window.close();
+});
+
+test('alternative hints are ignored but primary instructions in help text still count', () => {
+  for (const [tag, cls] of [['small', ''], ['p', 'fieldHint'], ['div', 'help'], ['div', 'footer'], ['p', '']]) {
+    const dom = setup(`<form><${tag} class="${cls}">Can't access Authenticator? Send code to your email</${tag}>
+      <div><input></div></form>`);
+    const input = dom.window.document.querySelector('input');
+    assert.equal(dom.window.VerificationFields.classifyChannel(input).channel, 'unknown', tag + cls);
+    dom.window.close();
+  }
+  const dom = setup('<form><small class="help">Enter the code from your authenticator app</small><input></form>');
+  assert.equal(dom.window.VerificationFields.classifyChannel(dom.window.document.querySelector('input')).channel, 'authenticator');
+  dom.window.close();
+});
+
 test('logged-in user email header on a Google Authenticator 2FA screen never causes email false positive', async () => {
   const dom = setup(`
     <header>Signed in as alice@gmail.com</header>
