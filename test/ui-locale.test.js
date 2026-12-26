@@ -85,7 +85,7 @@ test('language selector offers Auto plus every _locales directory', () => {
   for (const locale of localeDirs) {
     assert.ok(select.querySelector(`option[value="${locale}"]`), `missing option for ${locale}`);
   }
-  assert.match(popupCode, /SUPPORTED_UI_LOCALES = \['en', 'ru', 'uk', 'es', 'ja', 'ko'\]/);
+  assert.match(popupCode, /SUPPORTED_UI_LOCALES = \['en', 'ru', 'uk', 'es', 'ja', 'ko', 'tr'\]/);
   assert.match(popupCode, /uiLocale/);
   assert.match(popupCode, /chrome\.runtime\.getURL\(`_locales\/\$\{selectedUiLocale\}\/messages\.json`\)/);
   assert.match(popupCode, /fetch\(url\)/);

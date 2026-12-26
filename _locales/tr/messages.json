@@ -1,0 +1,272 @@
+{
+  "appName": {
+    "message": "CodeSnap – E-posta Kodları ve Aktivasyon Bağlantıları"
+  },
+  "appDescription": {
+    "message": "Gmail, Yandex, Outlook, Yahoo, Mail.ru ve daha fazlasında doğrulama kodlarını ve aktivasyon bağlantılarını bulun — tarayıcınızda %100 yerel olarak."
+  },
+  "tagline": {
+    "message": "E-posta kodlarınız ve aktivasyon bağlantılarınız, %100 yerel."
+  },
+  "currentWebsite": {
+    "message": "MEVCUT WEB SİTESİ"
+  },
+  "checkingPage": {
+    "message": "Sayfa kontrol ediliyor…"
+  },
+  "lookingForField": {
+    "message": "Doğrulama alanı aranıyor"
+  },
+  "lookingForCode": {
+    "message": "Kodunuz aranıyor…"
+  },
+  "checkAgain": {
+    "message": "↻ Tekrar kontrol et"
+  },
+  "badgeChecking": {
+    "message": "Kontrol ediliyor"
+  },
+  "badge2fa": {
+    "message": "2FA uygulaması"
+  },
+  "badgeSms": {
+    "message": "SMS"
+  },
+  "badgeReady": {
+    "message": "E-posta kodu hazır"
+  },
+  "badgeLinkReady": {
+    "message": "Aktivasyon bağlantısı"
+  },
+  "badgeFound": {
+    "message": "Kod alanı bulundu"
+  },
+  "badgeManual": {
+    "message": "Manuel arama"
+  },
+  "desc2fa": {
+    "message": "Bu alan bir kimlik doğrulayıcı uygulamasından alınan kod gerektiriyor."
+  },
+  "desc2faRecovery": {
+    "message": "Bu alan bir yedek veya kurtarma kodu gerektiriyor."
+  },
+  "desc2faHardware": {
+    "message": "Bu alan bir donanım anahtarı veya geçiş anahtarı (passkey) gerektiriyor."
+  },
+  "descSms": {
+    "message": "Bu alan bir SMS doğrulama kodu gerektiriyor."
+  },
+  "descEmail": {
+    "message": "Eşleşen bir e-posta kodu alanın yanında görünebilir."
+  },
+  "descLinkPrompt": {
+    "message": "Onay bağlantısı sayfası algılandı. E-postanızda bağlantı aranıyor…"
+  },
+  "descUnknown": {
+    "message": "E-postanızı kullanmadan önce istenen kod kaynağını kontrol edin."
+  },
+  "descManual": {
+    "message": "Henüz kod alanı yok. Yine de e-postanızda kod veya aktivasyon bağlantısı arayabilirsiniz."
+  },
+  "tapToInsert": {
+    "message": "Yerleştirmek için dokunun ↗"
+  },
+  "tapToCopy": {
+    "message": "Kopyalamak için dokunun ↗"
+  },
+  "tapToOpenLink": {
+    "message": "Onay bağlantısını aç ↗"
+  },
+  "copyLink": {
+    "message": "Bağlantıyı kopyala"
+  },
+  "linkOpened": {
+    "message": "Onay bağlantısı yeni sekmede açıldı."
+  },
+  "codeInserted": {
+    "message": "Kod yerleştirildi. İşlemi web sitesinde tamamlayın."
+  },
+  "codeCopied": {
+    "message": "Kod kopyalandı. Web sitesine yapıştırın."
+  },
+  "gmailAccounts": {
+    "message": "E-posta hesapları"
+  },
+  "chooseAccount": {
+    "message": "E-posta hesabı seç"
+  },
+  "mailProviderLabel": {
+    "message": "E-posta servisi"
+  },
+  "allAccounts": {
+    "message": "Bağlı tüm hesaplar"
+  },
+  "connectGmail": {
+    "message": "E-posta bağla"
+  },
+  "removeSelected": {
+    "message": "Seçileni kaldır"
+  },
+  "connectPrompt": {
+    "message": "Kodları ve bağlantıları bulmak için Gmail'i bağlayın veya herhangi bir webmail sekmesi açın."
+  },
+  "directMailPrivacy": {
+    "message": "Tarayıcınızda %100 yerel. CodeSnap sunucusu yok, Python yardımcısı yok, e-posta gönderme veya silme yok."
+  },
+  "privacyLink": {
+    "message": "Gizlilik"
+  },
+  "codesBesideFields": {
+    "message": "Alanların yanında kodlar"
+  },
+  "autoAppear": {
+    "message": "Otomatik görünür. Yerleştirmek için koda dokunun."
+  },
+  "proHeadline": {
+    "message": "Doğrudan Gmail OAuth, sınırsız 2FA (>5), Çift Doldurma ve Çekim Kontrolü."
+  },
+  "proFeatAccounts": {
+    "message": "✓ Birden fazla e-posta hesabı"
+  },
+  "proFeatBeside": {
+    "message": "✓ Alanların yanında kodlar ve bağlantılar"
+  },
+  "proFeatSpeed": {
+    "message": "✓ Daha hızlı aktif arama"
+  },
+  "proFeatMatch": {
+    "message": "✓ Akıllı site eşleştirme"
+  },
+  "proFeatAdFree": {
+    "message": "✓ %100 yerel ve reklamsız"
+  },
+  "proNote": {
+    "message": "Çevrimdışı Ed25519 doğrulaması — tarayıcınızda %100 yerel, sıfır sunucu."
+  },
+  "footerTrust": {
+    "message": "CodeSnap formları asla otomatik göndermez veya bağlantıları kendiliğinden açmaz."
+  },
+  "inlineChoose": {
+    "message": "İstediğiniz e-postayı seçin"
+  },
+  "inlineJustNow": {
+    "message": "az önce"
+  },
+  "settingsTitle": {
+    "message": "Ayarlar"
+  },
+  "inlineFill": {
+    "message": "Doldur"
+  },
+  "inlineOpenLink": {
+    "message": "Bağlantıyı aç"
+  },
+  "inlineOpenShort": {
+    "message": "Bağlantı"
+  },
+  "detailedPopupDescription": {
+    "message": "Alanın yanında kodu, bağlantıyı, göndereni, hesabı ve zamanı gösterir."
+  },
+  "inlineChooseShort": {
+    "message": "Seç"
+  },
+  "inlineMinutesAgo": {
+    "message": "dk önce"
+  },
+  "inlineExpired": {
+    "message": "Kodun süresi doldu. Tekrar arayın."
+  },
+  "detailedPopupTitle": {
+    "message": "Ayrıntılı açılır pencere"
+  },
+  "inlineFailed": {
+    "message": "Yerleştirilemedi"
+  },
+  "inlineReview": {
+    "message": "Devam etmeden önce göndereni ve konuyu kontrol edin"
+  },
+  "inlineLatest": {
+    "message": "EN YENİ"
+  },
+  "localWebmailTitle": {
+    "message": "Yerel webmail sekmeleri"
+  },
+  "localWebmailDescription": {
+    "message": "Açık Yandex, Outlook, Yahoo, Mail.ru, Proton, iCloud, Zoho, Rambler, Fastmail, AOL ve GMX sekmelerinden son kodları ve aktivasyon bağlantılarını parola gerekmeden yerel olarak okur."
+  },
+  "localApiOptional": {
+    "message": "Doğrudan yerel API (açık sekme gerekmez, isteğe bağlı)"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API belirteci (JMAP, salt okunur)"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft Uygulama İstemci Kimliği (OAuth PKCE)"
+  },
+  "connectLocalApi": {
+    "message": "Yerel API bağla"
+  },
+  "cmdFillCode": {
+    "message": "Doğrulama kodunu bul ve yerleştir"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap: Doğrulama kodunu bul ve yerleştir"
+  },
+  "totpTitle": {
+    "message": "2FA Kimlik Doğrulayıcı"
+  },
+  "totpAddToggle": {
+    "message": "+ 2FA anahtarı ekle"
+  },
+  "totpScanPage": {
+    "message": "Sayfadaki QR / anahtarı tara"
+  },
+  "totpInputLabel": {
+    "message": "Base32 gizli anahtarı veya otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "Servis / web sitesi adı"
+  },
+  "totpSave": {
+    "message": "2FA'yı yerel kaydet"
+  },
+  "dualFillAction": {
+    "message": "⚡ İki kodu da yerleştir (E-posta + 2FA)"
+  },
+  "dualInserted": {
+    "message": "Hem E-posta hem de 2FA kodları yerleştirildi."
+  },
+  "autoClearTitle": {
+    "message": "Panoyu otomatik temizle"
+  },
+  "autoClearDescription": {
+    "message": "Kopyalanan doğrulama kodlarını 45 saniye sonra panodan temizler."
+  },
+  "muteThisSite": {
+    "message": "Bu sitede rozeti gizle"
+  },
+  "unmuteThisSite": {
+    "message": "Bu sitede rozeti etkinleştir"
+  },
+  "muteSiteInline": {
+    "message": "Bu sitede gizle"
+  },
+  "inlineExpiredShort": {
+    "message": "Süresi doldu"
+  },
+  "withdrawCheckTitle": {
+    "message": "Çekim ayrıntıları kontrolü"
+  },
+  "withdrawCheckDescription": {
+    "message": "Adres değişikliği saldırılarına karşı koruma sağlamak için çekim e-postalarındaki tutarı ve cüzdan adresini kodun yanında gösterir."
+  },
+  "languageTitle": {
+    "message": "Dil"
+  },
+  "languageAuto": {
+    "message": "Otomatik (tarayıcı dili)"
+  },
+  "languageDescription": {
+    "message": "Tarayıcı dilinizi değiştirmeden bu açılır pencere için başka bir dil kullanın."
+  }
+}
