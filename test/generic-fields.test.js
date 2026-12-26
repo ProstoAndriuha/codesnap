@@ -55,6 +55,39 @@ test('hidden, inert and unrelated fields cannot become code targets', () => {
   }
 });
 
+test('fields named as promo, CVV or postal codes only by their label or nearest text are ignored', () => {
+  for (const html of [
+    '<label for="f1">Promo code</label><input id="f1" maxlength="8"><p>We sent a code to your email</p>',
+    '<label for="f1">CVV (security code)</label><input id="f1" inputmode="numeric" maxlength="4">',
+    '<label>CVV security code</label><input inputmode="numeric" maxlength="4">',
+    '<label for="f1">Verify your postal code</label><input id="f1" inputmode="numeric" maxlength="5">',
+    '<span id="l">Promo code</span><input aria-labelledby="l" name="code" maxlength="8">',
+    '<label for="f1">Code</label><input id="f1" maxlength="8" inputmode="numeric" name="code" aria-describedby="d"><p id="d">Voucher from your receipt</p>',
+    '<h2>Checkout verification</h2><div>Promo code</div><input inputmode="numeric" maxlength="8">',
+    '<div><h3>Voucher code</h3><div><input name="code" inputmode="numeric" maxlength="8"></div></div>'
+  ]) {
+    const dom = page(html);
+    assert.equal(dom.window.VerificationFields.detect(dom.window.document), null, html);
+    dom.window.close();
+  }
+});
+
+test('unrelated excluded words near a real code field do not reject it', () => {
+  for (const html of [
+    '<p>Amount: 50 USD</p><label for="f1">Verification code</label><input id="f1" maxlength="6">',
+    '<p>Amount: 50 USD</p><input placeholder="Verification code" maxlength="6">',
+    '<p>Check your email for the code</p><p>Amount: 50 USD</p><input name="code" maxlength="6" inputmode="numeric">',
+    '<label for="f1">Enter the verification code to confirm the amount of 50 USD</label><input id="f1" maxlength="6">',
+    '<label for="f1">Code</label><input id="f1" maxlength="6" inputmode="numeric" aria-describedby="d"><p id="d">Enter the verification code we emailed to confirm the amount</p>',
+    '<label for="f1">Confirm invite</label><input id="f1" autocomplete="one-time-code" maxlength="6">',
+    '<h1>Promo codes</h1><section><h2>Enter the code sent to your email</h2><input maxlength="6" inputmode="numeric"></section>'
+  ]) {
+    const dom = page(html);
+    assert.ok(dom.window.VerificationFields.detect(dom.window.document), html);
+    dom.window.close();
+  }
+});
+
 test('focusing an unrelated field near weak code text does not make it eligible', () => {
   const dom = page('<label>Project code<input></label>');
   const { document, VerificationFields } = dom.window;
