@@ -920,6 +920,8 @@ test('CodeSnapWebmail.unwrapLink and the library unwrapLink agree on the same in
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://mail.google.com/', runScripts: 'outside-only' });
   dom.window.eval(webmailSource);
   const api = dom.window.CodeSnapWebmail;
+  const wrapInGoogle = url => `https://www.google.com/url?q=${encodeURIComponent(url)}`;
+  const nestGoogle = depth => Array.from({ length: depth }).reduce(wrapInGoogle, 'https://example.com/deep');
   const battery = [
     'https://www.google.com/url?q=https://github.com/session',
     'https://google.com/url?url=https%3A%2F%2Fexample.com%2Fverify',
@@ -931,6 +933,17 @@ test('CodeSnapWebmail.unwrapLink and the library unwrapLink agree on the same in
     'https://example.com/plain',
     'https://example.com/a?b=1',
     'https://www.google.com/url?q=http%3A%2F%2Finsecure.example.com%2F',
+    'https://www.google.com/url?sa=t',
+    'https://www.google.com/url?q=not%20a%20url',
+    wrapInGoogle('https://na01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fverify&data=00'),
+    wrapInGoogle(wrapInGoogle('https://example.com/verify')),
+    wrapInGoogle('javascript:alert(1)'),
+    wrapInGoogle(wrapInGoogle('data:text/html,hi')),
+    wrapInGoogle(wrapInGoogle('file:///etc/passwd')),
+    wrapInGoogle(wrapInGoogle('http://insecure.example.com/')),
+    wrapInGoogle('http://www.google.com/url?q=https%3A%2F%2Fexample.com%2F'),
+    nestGoogle(5),
+    nestGoogle(6),
     'http://example.com/plain',
     'javascript:alert(1)',
     'ftp://example.com/x',
