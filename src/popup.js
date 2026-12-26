@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 
 // Locales with a _locales/<locale>/messages.json bundle. Keep in sync with
 // popup.html options and the _locales/ directories (asserted in tests).
-const SUPPORTED_UI_LOCALES = ['en', 'ru', 'uk', 'es', 'ja', 'ko'];
+const SUPPORTED_UI_LOCALES = ['en', 'ru', 'uk', 'es', 'ja', 'ko', 'tr'];
 const AUTO_UI_LOCALE = 'auto';
 let selectedUiLocale = AUTO_UI_LOCALE;
 let uiLocaleOverride = null;
