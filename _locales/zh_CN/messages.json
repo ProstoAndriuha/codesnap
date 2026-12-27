@@ -1,0 +1,272 @@
+{
+  "appName": {
+    "message": "CodeSnap – 邮件验证码与激活链接"
+  },
+  "appDescription": {
+    "message": "在 Gmail、Yandex、Outlook、Yahoo、Mail.ru 等邮箱中查找验证码和激活链接——100% 在浏览器本地完成。"
+  },
+  "tagline": {
+    "message": "你的邮件验证码和激活链接，100% 本地处理。"
+  },
+  "currentWebsite": {
+    "message": "当前网站"
+  },
+  "checkingPage": {
+    "message": "正在检查页面…"
+  },
+  "lookingForField": {
+    "message": "正在查找验证码输入框"
+  },
+  "lookingForCode": {
+    "message": "正在查找你的验证码…"
+  },
+  "checkAgain": {
+    "message": "↻ 重新检查"
+  },
+  "badgeChecking": {
+    "message": "检查中"
+  },
+  "badge2fa": {
+    "message": "2FA 应用"
+  },
+  "badgeSms": {
+    "message": "短信"
+  },
+  "badgeReady": {
+    "message": "邮件验证码已就绪"
+  },
+  "badgeLinkReady": {
+    "message": "激活链接"
+  },
+  "badgeFound": {
+    "message": "找到验证码输入框"
+  },
+  "badgeManual": {
+    "message": "手动搜索"
+  },
+  "desc2fa": {
+    "message": "该输入框需要身份验证器应用中的验证码。"
+  },
+  "desc2faRecovery": {
+    "message": "该输入框需要备份码或恢复码。"
+  },
+  "desc2faHardware": {
+    "message": "该输入框需要硬件密钥或通行密钥。"
+  },
+  "descSms": {
+    "message": "该输入框需要短信验证码。"
+  },
+  "descEmail": {
+    "message": "匹配的邮件验证码会显示在输入框旁。"
+  },
+  "descLinkPrompt": {
+    "message": "检测到确认链接页面。正在你的邮箱中查找该链接…"
+  },
+  "descUnknown": {
+    "message": "使用邮箱前，请先确认对方要求的验证码来源。"
+  },
+  "descManual": {
+    "message": "尚未发现验证码输入框。你仍可在邮箱中查找验证码或激活链接。"
+  },
+  "tapToInsert": {
+    "message": "点击填入 ↗"
+  },
+  "tapToCopy": {
+    "message": "点击复制 ↗"
+  },
+  "tapToOpenLink": {
+    "message": "打开确认链接 ↗"
+  },
+  "copyLink": {
+    "message": "复制链接"
+  },
+  "linkOpened": {
+    "message": "已在新标签页中打开确认链接。"
+  },
+  "codeInserted": {
+    "message": "验证码已填入，请在网站上完成后续操作。"
+  },
+  "codeCopied": {
+    "message": "验证码已复制，请粘贴到网站中。"
+  },
+  "gmailAccounts": {
+    "message": "邮箱账号"
+  },
+  "chooseAccount": {
+    "message": "选择邮箱账号"
+  },
+  "mailProviderLabel": {
+    "message": "邮箱服务"
+  },
+  "allAccounts": {
+    "message": "所有已连接的账号"
+  },
+  "connectGmail": {
+    "message": "连接邮箱"
+  },
+  "removeSelected": {
+    "message": "移除所选账号"
+  },
+  "connectPrompt": {
+    "message": "连接 Gmail 或打开任意网页邮箱标签页，即可查找验证码和链接。"
+  },
+  "directMailPrivacy": {
+    "message": "100% 在浏览器本地处理。没有 CodeSnap 服务器，没有 Python 辅助脚本，不会发送或删除邮件。"
+  },
+  "privacyLink": {
+    "message": "隐私政策"
+  },
+  "codesBesideFields": {
+    "message": "验证码显示在输入框旁"
+  },
+  "autoAppear": {
+    "message": "自动显示。点击验证码即可填入。"
+  },
+  "proHeadline": {
+    "message": "Gmail 直连 OAuth、不限量 2FA（>5）、双码填入与提现信息核对。"
+  },
+  "proFeatAccounts": {
+    "message": "✓ 支持多个邮箱账号"
+  },
+  "proFeatBeside": {
+    "message": "✓ 输入框旁显示验证码和链接"
+  },
+  "proFeatSpeed": {
+    "message": "✓ 更快的主动搜索"
+  },
+  "proFeatMatch": {
+    "message": "✓ 智能网站匹配"
+  },
+  "proFeatAdFree": {
+    "message": "✓ 100% 本地处理，无广告"
+  },
+  "proNote": {
+    "message": "离线 Ed25519 验证——100% 在浏览器本地完成，零服务器。"
+  },
+  "footerTrust": {
+    "message": "CodeSnap 绝不会自动提交表单或打开链接。"
+  },
+  "inlineChoose": {
+    "message": "选择你请求的那封邮件"
+  },
+  "inlineJustNow": {
+    "message": "刚刚"
+  },
+  "settingsTitle": {
+    "message": "设置"
+  },
+  "inlineFill": {
+    "message": "填入"
+  },
+  "inlineOpenLink": {
+    "message": "打开链接"
+  },
+  "inlineOpenShort": {
+    "message": "链接"
+  },
+  "detailedPopupDescription": {
+    "message": "在输入框旁显示验证码、链接、发件人、账号和时间。"
+  },
+  "inlineChooseShort": {
+    "message": "选择"
+  },
+  "inlineMinutesAgo": {
+    "message": "分钟前"
+  },
+  "inlineExpired": {
+    "message": "验证码已过期，请重新搜索。"
+  },
+  "detailedPopupTitle": {
+    "message": "详细弹窗"
+  },
+  "inlineFailed": {
+    "message": "无法填入"
+  },
+  "inlineReview": {
+    "message": "继续前请核对发件人和主题"
+  },
+  "inlineLatest": {
+    "message": "最新"
+  },
+  "localWebmailTitle": {
+    "message": "本地网页邮箱标签页"
+  },
+  "localWebmailDescription": {
+    "message": "无需密码，直接从已打开的 Yandex、Outlook、Yahoo、Mail.ru、Proton、iCloud、Zoho、Rambler、Fastmail、AOL 和 GMX 标签页中，本地读取近期的验证码和激活链接。"
+  },
+  "localApiOptional": {
+    "message": "直接调用本地 API（无需打开标签页，可选）"
+  },
+  "fastmailTokenLabel": {
+    "message": "Fastmail API 令牌（JMAP，只读）"
+  },
+  "outlookClientIdLabel": {
+    "message": "Microsoft 应用客户端 ID（OAuth PKCE）"
+  },
+  "connectLocalApi": {
+    "message": "连接本地 API"
+  },
+  "cmdFillCode": {
+    "message": "查找并填入验证码"
+  },
+  "contextMenuFill": {
+    "message": "CodeSnap：查找并填入验证码"
+  },
+  "totpTitle": {
+    "message": "2FA 身份验证器"
+  },
+  "totpAddToggle": {
+    "message": "+ 添加 2FA 密钥"
+  },
+  "totpScanPage": {
+    "message": "扫描页面上的二维码 / 密钥"
+  },
+  "totpInputLabel": {
+    "message": "Base32 密钥或 otpauth:// URI"
+  },
+  "totpIssuerLabel": {
+    "message": "服务 / 网站名称"
+  },
+  "totpSave": {
+    "message": "将 2FA 保存在本地"
+  },
+  "dualFillAction": {
+    "message": "⚡ 同时填入邮件和 2FA 验证码"
+  },
+  "dualInserted": {
+    "message": "邮件验证码和 2FA 验证码都已填入。"
+  },
+  "autoClearTitle": {
+    "message": "自动清除剪贴板"
+  },
+  "autoClearDescription": {
+    "message": "复制的验证码会在 45 秒后从剪贴板中清除。"
+  },
+  "muteThisSite": {
+    "message": "在此网站隐藏悬浮条"
+  },
+  "unmuteThisSite": {
+    "message": "在此网站启用悬浮条"
+  },
+  "muteSiteInline": {
+    "message": "在此网站隐藏"
+  },
+  "inlineExpiredShort": {
+    "message": "已过期"
+  },
+  "withdrawCheckTitle": {
+    "message": "提现信息核对"
+  },
+  "withdrawCheckDescription": {
+    "message": "在验证码旁显示提现邮件中的金额和钱包地址，防止地址被篡改。"
+  },
+  "languageTitle": {
+    "message": "语言"
+  },
+  "languageAuto": {
+    "message": "自动（跟随浏览器语言）"
+  },
+  "languageDescription": {
+    "message": "无需更改浏览器语言，即可为此弹窗使用其他语言。"
+  }
+}
