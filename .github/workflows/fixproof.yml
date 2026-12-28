@@ -28,4 +28,4 @@ jobs:
           base: origin/${{ github.base_ref }}
           head: HEAD
           test-cmd: "npm ci --prefer-offline --no-audit && npm test"
-          strict: "false"
+          strict: "true"
