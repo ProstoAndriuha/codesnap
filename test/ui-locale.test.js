@@ -85,7 +85,7 @@ test('language selector offers Auto plus every _locales directory', () => {
   for (const locale of localeDirs) {
     assert.ok(select.querySelector(`option[value="${locale}"]`), `missing option for ${locale}`);
   }
-  assert.match(popupCode, /SUPPORTED_UI_LOCALES = \['en', 'ru', 'uk', 'es', 'ja', 'ko', 'tr', 'zh_CN'\]/);
+  assert.match(popupCode, /SUPPORTED_UI_LOCALES = \['en', 'ru', 'uk', 'es', 'ja', 'ko', 'tr', 'zh_CN', 'zh_TW'\]/);
   assert.match(popupCode, /uiLocale/);
   assert.match(popupCode, /chrome\.runtime\.getURL\(`_locales\/\$\{selectedUiLocale\}\/messages\.json`\)/);
   assert.match(popupCode, /fetch\(url\)/);
@@ -139,6 +139,38 @@ test('changing the selector persists uiLocale and re-applies strings; Auto clear
     app.$('uiLocale').dispatchEvent(new app.window.Event('change'));
     await wait();
     assert.deepEqual(app.setCalls.at(-1), { uiLocale: 'auto' });
+    assert.equal(app.window.document.querySelector('[data-i18n="settingsTitle"]').textContent, 'Browser Settings');
+  } finally {
+    app.dom.window.close();
+  }
+});
+
+test('Traditional Chinese can load the locale bundle and persist manual selection', async () => {
+  const bundle = JSON.parse(readFileSync(new URL('../_locales/zh_TW/messages.json', import.meta.url), 'utf8'));
+  const app = await setup({
+    fetchImpl: async url => {
+      assert.match(url, /_locales\/zh_TW\/messages\.json$/);
+      return { ok: true, json: async () => bundle };
+    }
+  });
+  try {
+    const select = app.$('uiLocale');
+    assert.equal(select.querySelector('option[value="zh_TW"]').textContent, '繁體中文');
+    assert.equal(select.value, 'auto');
+
+    select.value = 'zh_TW';
+    select.dispatchEvent(new app.window.Event('change'));
+    await wait();
+    assert.equal(app.state.uiLocale, 'zh_TW');
+    assert.deepEqual(app.setCalls.at(-1), { uiLocale: 'zh_TW' });
+    assert.deepEqual(app.fetchCalls, ['chrome-extension://ongiekgidmkffdhgmjmlnjjgoggojoak/_locales/zh_TW/messages.json']);
+    assert.equal(app.window.document.querySelector('[data-i18n="settingsTitle"]').textContent, bundle.settingsTitle.message);
+    assert.equal(app.window.document.querySelector('[data-i18n="languageTitle"]').textContent, bundle.languageTitle.message);
+
+    select.value = 'auto';
+    select.dispatchEvent(new app.window.Event('change'));
+    await wait();
+    assert.equal(app.state.uiLocale, 'auto');
     assert.equal(app.window.document.querySelector('[data-i18n="settingsTitle"]').textContent, 'Browser Settings');
   } finally {
     app.dom.window.close();
